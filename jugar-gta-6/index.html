@@ -411,8 +411,9 @@
   --imagen-display: block;
   --imagen-width: min(65vw, 960px);
   --imagen-height: auto;
+  --hero-arte-sangrado-maximo: 14%;
   --hero-arte-desplazamiento: 0px;
-  --hero-arte-mascara: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 22%), linear-gradient(to bottom, transparent, #000 11%);
+  --hero-arte-mascara: linear-gradient(to right, transparent, #000 30%, #000 89%, transparent), linear-gradient(to top, transparent, #000 22%), linear-gradient(to bottom, transparent, #000 11%);
   --hero-arte-movil-mascara: linear-gradient(to top, transparent, #000 13%), linear-gradient(to bottom, transparent, #000 11%);
 
   /* Composición móvil */
@@ -542,7 +543,7 @@ p{color:var(--muted)}
   width: var(--imagen-width);
   height: var(--imagen-height);
   position: absolute;
-  inset-inline-end: calc((100% - 100cqw) / 2 + var(--hero-arte-desplazamiento));
+  inset-inline-end: calc(var(--hero-arte-desplazamiento) - min((100cqw - 100%) / 2, var(--hero-arte-sangrado-maximo)));
   align-self: center;
   z-index: var(--capa-halo);
   mask-image: var(--hero-arte-mascara);
@@ -1436,6 +1437,7 @@ const SITE_CONTENT = {
   "css:--imagen-display": "Visibilidad de la imagen",
   "css:--imagen-width": "Ancho en escritorio",
   "css:--imagen-height": "Altura de la imagen",
+  "css:--hero-arte-sangrado-maximo": "Extensión máxima de la foto fuera de la portada",
   "css:--hero-arte-desplazamiento": "Desplazamiento horizontal en escritorio",
   "css:--hero-arte-mascara": "Desvanecimiento en escritorio",
   "css:--hero-arte-movil-mascara": "Desvanecimiento en móvil",

@@ -167,6 +167,7 @@
   tiposCSS.color += ' ya-coral ya-rosa ya-violeta palmera-hojas-color';
   tiposCSS.angulo += ' ya-angulo';
   tiposCSS['length-percentage'] += ' ya-parada-coral ya-parada-rosa ya-parada-violeta';
+  tiposCSS['length-percentage'] += ' hero-arte-sangrado-maximo';
 
   const tipoPorVariable = new Map(Object.entries(tiposCSS).flatMap(([tipo, claves]) =>
     claves.split(' ').map(clave => ['--' + clave, tipo])));

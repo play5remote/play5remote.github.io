@@ -413,6 +413,7 @@
   --imagen-height: auto;
   --hero-arte-sangrado-maximo: 14%;
   --hero-arte-desplazamiento: 0px;
+  --hero-arte-fundido-derecho: 4%;
   --hero-arte-mascara: linear-gradient(to right, transparent, #000 30%), linear-gradient(to top, transparent, #000 22%), linear-gradient(to bottom, transparent, #000 11%);
   --hero-arte-movil-mascara: linear-gradient(to top, transparent, #000 13%), linear-gradient(to bottom, transparent, #000 11%);
 
@@ -546,7 +547,7 @@ p{color:var(--muted)}
   inset-inline-end: calc(var(--hero-arte-desplazamiento) - min((100cqw - 100%) / 2, var(--hero-arte-sangrado-maximo)));
   align-self: center;
   z-index: var(--capa-halo);
-  mask-image: var(--hero-arte-mascara);
+  mask-image: var(--hero-arte-mascara), linear-gradient(to left, transparent, #000 var(--hero-arte-fundido-derecho));
   mask-composite: intersect;
 }
 .steps{border-top: var(--borde-seccion-ancho) var(--borde-estilo) var(--border);padding:var(--pasos-padding)}
@@ -953,6 +954,11 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
     <input id="velocidad-rgb" type="range" min="1" max="24" step="0.1" data-variable="--rgb-velocidad" data-unidad="s">
   </div>
   <div class="ajuste">
+    <label for="fundido-derecho" data-edit="panel-fundido-derecho">Fundido del borde derecho</label>
+    <output for="fundido-derecho" aria-hidden="true"></output>
+    <input id="fundido-derecho" type="range" min="0" max="8" step="1" data-variable="--hero-arte-fundido-derecho" data-unidad="%">
+  </div>
+  <div class="ajuste">
     <label for="intensidad-halo" data-edit="panel-intensidad-halo">Intensidad del halo ambiental</label>
     <output for="intensidad-halo" aria-hidden="true"></output>
     <input id="intensidad-halo" type="range" min="0" max="1" step="0.01" data-variable="--halo-intensidad">
@@ -1144,6 +1150,7 @@ const SITE_CONTENT = {
   "panel-blur-aurora": "Desenfoque aurora",
   "panel-velocidad-aurora": "Duración ciclo aurora (orbes)",
   "panel-velocidad-rgb": "Duración giro RGB",
+  "panel-fundido-derecho": "Fundido del borde derecho",
   "panel-intensidad-halo": "Intensidad del halo ambiental",
   "panel-opacidad-malla": "Opacidad malla",
   "panel-opacidad-grano": "Opacidad grano",

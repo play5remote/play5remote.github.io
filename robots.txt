@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /ajustes-luces.md
+
+Sitemap: https://play5remote.github.io/sitemap.xml

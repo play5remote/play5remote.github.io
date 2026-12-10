@@ -71,50 +71,34 @@
   "mainEntity": [
     {
       "@type": "Question",
-      "name": "¿GTA VI ya está disponible hoy en Play5Remote?",
+      "name": "¿Cómo puedo jugar GTA VI hoy sin comprar una PS5?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí. GTA VI ya salió oficialmente en PlayStation 5 y en Play5Remote contamos actualmente con 4 Hosts con consolas PS5 reales y GTA VI disponible hoy. Puedes consultar los horarios libres en tiempo real y reservar tus horas directamente en @PlayRemote_bot en Telegram."
+        "text": "Te conectas a distancia a una PlayStation 5 real de nuestros Hosts y juegas por horas desde tu PC, PS4 o móvil. Consulta los horarios y reserva en @PlayRemote_bot."
       }
     },
     {
       "@type": "Question",
-      "name": "¿Cómo puedo jugar GTA VI en PC, PS4 o celular sin comprar una PS5?",
+      "name": "¿Necesito una PC gamer o mando para jugar?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Con Play5Remote alquilas horas en una PlayStation 5 real de nuestros Hosts y te conectas a distancia por internet desde tu PC o laptop, tu PS4 o tu celular o tablet compatible. Así juegas GTA VI hoy mismo sin comprar la nueva consola ni invertir en una PC gamer."
+        "text": "No necesitas una PC gamer porque el juego corre en nuestra PS5. Solo necesitas buen internet, la app de Uso a distancia y un mando compatible (si no tienes mando, tenemos mandos disponibles)."
       }
     },
     {
       "@type": "Question",
-      "name": "¿Desde qué dispositivos puedo jugar y qué requisitos necesito?",
+      "name": "¿Cómo sé si mi internet aguanta antes de reservar?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Puedes jugar desde PC o laptop, PS4 o celular y tablet compatibles con Uso a distancia, siempre sujeto a contar con una conexión a internet estable y la verificación previa en @PlayRemote_bot. Antes de reservar, abre @PlayRemote_bot en Telegram y usa «Ver requisitos» y «Probar mi internet» para confirmar el mando compatible, la configuración recomendada para tu dispositivo y la estabilidad de tu red."
+        "text": "Antes de agendar tus horas haces una prueba en @PlayRemote_bot con soporte humano. Te ayudamos a medir tu red, configurar todo y confirmar que te vaya fluido."
       }
     },
     {
       "@type": "Question",
-      "name": "¿Cómo funciona el alquiler por horas y cómo reservo mi sesión?",
+      "name": "¿Play5Remote es un servicio oficial de Sony o PlayStation?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Todo el proceso se gestiona desde nuestro bot oficial @PlayRemote_bot en Telegram. Allí revisas los requisitos, pruebas tu conexión, consultas las opciones de horas y la disponibilidad de horarios vigente, y reservas tu sesión con acompañamiento paso a paso."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿Necesito instalar GTA VI o tener una PC gamer potente?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. El juego se ejecuta directamente en la PlayStation 5 real que alquilas a distancia, por lo que tu PC, laptop, PS4, celular o tablet solo recibe el video en tiempo real y envía los comandos de tu partida, sin necesitar una tarjeta gráfica potente ni descargar el peso completo del juego."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "¿Play5Remote es un servicio oficial de Sony o Rockstar Games?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No. Play5Remote es un servicio independiente de alquiler remoto de consolas PlayStation 5 reales y no está afiliado, asociado ni respaldado por Sony Interactive Entertainment, PlayStation, Rockstar Games ni Take-Two Interactive. Te acompañamos en la configuración inicial a través de @PlayRemote_bot para que pruebes tu conexión antes de reservar."
+        "text": "No. Somos un servicio independiente de alquiler remoto de PlayStation 5 por horas, sin afiliación ni respaldo de Sony ni PlayStation."
       }
     }
   ]
@@ -826,6 +810,89 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
 .eyebrow, .relacionados a { color: var(--foco); }
 .eyebrow, .aviso-disponibilidad { margin: var(--aviso-margin); }
 .aviso-disponibilidad { color: var(--muted); }
+.faq-lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--navegacion-gap);
+  margin: var(--tarjetas-margin);
+}
+.faq-item {
+  border: var(--borde-seccion-ancho) var(--borde-estilo) var(--border);
+  border-radius: var(--tarjeta-border-radius);
+  background: var(--surface);
+  transition: border-color var(--hover-glow-velocidad) var(--ritmo-suave),
+    box-shadow var(--hover-glow-velocidad) var(--ritmo-suave);
+}
+@supports (backdrop-filter: blur(0)) {
+  .faq-item {
+    background: color-mix(in srgb, var(--rgb-nucleo) var(--vidrio-fondo), var(--transparente));
+    backdrop-filter: blur(var(--vidrio-blur));
+  }
+}
+.faq-item[open] {
+  border-color: color-mix(in srgb, var(--foco) 55%, var(--border));
+}
+@media (hover: hover) {
+  .faq-item:hover {
+    border-color: color-mix(in srgb, var(--luz-secundaria) 50%, var(--border));
+    box-shadow: var(--hover-glow-desplazamiento) var(--hover-glow-radio)
+      color-mix(in srgb, var(--luz-secundaria) calc(var(--hover-glow-opacidad) * 55%), var(--transparente));
+  }
+}
+.faq-pregunta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--navegacion-gap);
+  min-height: var(--cta-min-height);
+  padding: var(--navegacion-gap) clamp(var(--navegacion-gap), 3vw, var(--tarjeta-padding));
+  color: var(--text);
+  font-family: var(--titulares-font-family);
+  font-size: var(--intro-font-size);
+  font-weight: var(--leyenda-font-weight);
+  line-height: var(--titulares-line-height);
+  letter-spacing: var(--titulares-letter-spacing);
+  list-style: none;
+  cursor: var(--resumen-cursor);
+}
+.faq-pregunta::-webkit-details-marker {
+  display: none;
+}
+.faq-pregunta::marker {
+  content: "";
+}
+.faq-pregunta:focus-visible {
+  outline: var(--foco-ancho) var(--foco-estilo) var(--foco);
+  outline-offset: var(--foco-distancia);
+  border-radius: var(--tarjeta-border-radius);
+}
+.faq-pregunta > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.faq-chevron {
+  flex: none;
+  width: var(--icono-ancho);
+  height: var(--icono-alto);
+  fill: var(--icono-relleno);
+  stroke: var(--luz-secundaria);
+  stroke-width: var(--icono-trazo);
+  stroke-linecap: var(--icono-remate);
+  stroke-linejoin: var(--icono-union);
+  transition: transform var(--hover-glow-velocidad) var(--ritmo-suave);
+}
+.faq-item[open] .faq-chevron {
+  transform: rotate(180deg);
+}
+.faq-respuesta {
+  margin: var(--parrafo-margin);
+  padding: 0 clamp(var(--navegacion-gap), 3vw, var(--tarjeta-padding)) clamp(var(--navegacion-gap), 3vw, var(--tarjeta-padding));
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+@media (prefers-reduced-motion: reduce) {
+  .faq-item, .faq-chevron { transition: var(--movimiento-reducido); }
+}
 </style>
 </head>
 <body id="inicio">
@@ -850,39 +917,39 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
   <main class="wrap">
     <section class="hero" aria-labelledby="titulo">
       <div>
-        <p class="eyebrow" data-edit="sobrelinea">GTA VI disponible hoy · Alquiler remoto de PS5</p>
+        <p class="eyebrow" data-edit="sobrelinea">Alquiler remoto de PS5 por horas · GTA 6 disponible</p>
         <h1 id="titulo" data-edit="titulo" data-edit-highlight="GTA VI|YA">Juega <span class="titulo-destacado" data-highlighted="GTA VI">GTA VI</span> <span class="titulo-destacado" data-highlighted="YA">YA</span> sin comprar PS5</h1>
-        <p class="intro" data-edit="introduccion">Conéctate a distancia a una PS5 real de nuestros Hosts (4 Hosts con GTA VI disponible hoy) desde tu PC, celular o PS4 y juega por horas reservando en @PlayRemote_bot.</p>
-        <a class="cta" href="https://t.me/PlayRemote_bot" rel="noopener noreferrer" data-edit="enlaceTelegram" data-edit-attr="href">
+        <p class="intro" data-edit="introduccion">Conéctate a distancia en una PlayStation 5 desde tu PC, PS4 o móvil.</p>
+        <a class="cta" href="https://t.me/PlayRemote_bot" rel="noopener noreferrer" aria-label="Jugar GTA VI en Telegram con @PlayRemote_bot" data-edit="enlaceTelegram" data-edit-attr="href">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 16-6-3 14-5-4-3 3v-5l8-5-10 6-3-1z"/></svg>
-          <span data-edit="accion">Empezar hoy en Telegram</span>
+          <span data-edit="accion">Jugar</span>
         </a>
-        <p class="hint aviso-disponibilidad" data-edit="avisoDisponibilidad">4 Hosts con GTA VI activo hoy. Consulta disponibilidad de horarios en tiempo real dentro de @PlayRemote_bot.</p>
+        <p class="hint aviso-disponibilidad" data-edit="avisoDisponibilidad">Comienza hoy, revisa requisitos, prueba tu conexión y reserva en nuestro bot de Telegram @PlayRemote_bot.</p>
       </div>
       <img class="hero-art" src="../assets/play5remote-gta-vi-hero.webp" width="1600" height="900" fetchpriority="high" alt="Jugador con auriculares y mando, frente a un celular montado sobre el control" data-edit="imagenHeroAlt" data-edit-attr="alt" data-edit-src="imagenHeroArchivo">
     </section>
     <section class="steps" aria-labelledby="titulo-beneficios">
-      <h2 id="titulo-beneficios" data-edit="beneficiosTitulo">Por qué jugar GTA VI en Play5Remote hoy</h2>
+      <h2 id="titulo-beneficios" data-edit="beneficiosTitulo">Por qué jugar GTA VI con nosotros</h2>
       <ul class="grid" role="list">
-        <li><h3 data-edit="beneficio1Titulo">Consolas PS5 reales con GTA VI ya disponible</h3><p data-edit="beneficio1Texto">Contamos con 4 Hosts con PlayStation 5 reales y GTA VI listo para jugar hoy. Alquilas por horas sin comprar consola y consultas horarios disponibles directamente en @PlayRemote_bot.</p></li>
-        <li><h3 data-edit="beneficio2Titulo">Desde tu PC, PS4 o celular compatible</h3><p data-edit="beneficio2Texto">Te conectas mediante Uso a distancia desde tu computadora, tu PlayStation 4 o tu celular o tablet compatible, sin exigir una tarjeta gráfica gamer ni descargar el juego en tu equipo.</p></li>
-        <li><h3 data-edit="beneficio3Titulo">Conexión estable verificada antes de reservar</h3><p data-edit="beneficio3Texto">Antes de agendar tu sesión puedes revisar los requisitos y hacer una prueba de internet guiada en Telegram para comprobar que tu red es apta para juego remoto.</p></li>
+        <li><h3 data-edit="beneficio1Titulo">PS5 reales con GTA VI esperan por ti en Play5Remote</h3><p data-edit="beneficio1Texto">Juega GTA 6 en una PlayStation 5 desde tu casa, reserva las horas que desees y gana horas gratis invitando a tus amigos.</p></li>
+        <li><h3 data-edit="beneficio2Titulo">Juega GTA 6 desde tu PC, PS4 o móvil</h3><p data-edit="beneficio2Texto">Conéctate con la app de uso a distancia en tu computadora, PlayStation 4, celular o tablet, aunque tu equipo sea de bajo rendimiento.</p></li>
+        <li><h3 data-edit="beneficio3Titulo">Prueba tu conexión con Play5Remote antes de reservar</h3><p data-edit="beneficio3Texto">Recibe soporte humano para tu prueba. Te ayudamos a comprobar tu red, a configurar y conectarte. Porque nos importa que juegues bien.</p></li>
       </ul>
     </section>
     <section class="steps" aria-labelledby="titulo-dispositivos">
-      <h2 id="titulo-dispositivos" data-edit="dispositivosTitulo">Dónde puedes jugar</h2>
+      <h2 id="titulo-dispositivos" data-edit="dispositivosTitulo">¿Dónde puedes jugar?</h2>
       <ul class="grid" role="list">
         <li>
-          <h3 data-edit="dispositivo1Titulo">PC o Laptop</h3>
-          <p data-edit="dispositivo1Texto">Juega desde tu computadora con conexión estable y controla tu partida sin necesidad de una gráfica gamer ni consola propia.</p>
+          <h3 data-edit="dispositivo1Titulo">PC o laptop</h3>
+          <p data-edit="dispositivo1Texto">Juega desde tu computadora o laptop con conexión estable, sin tarjeta gráfica gamer ni consola propia.</p>
         </li>
         <li>
-          <h3 data-edit="dispositivo2Titulo">Celular o Tablet</h3>
-          <p data-edit="dispositivo2Texto">Conéctate desde tu teléfono o tablet compatible con buena conexión y verifica en @PlayRemote_bot la configuración recomendada antes de reservar.</p>
+          <h3 data-edit="dispositivo2Titulo">Celular o tablet</h3>
+          <p data-edit="dispositivo2Texto">Conéctate desde tu teléfono móvil o tablet. Te ayudamos a configurar tu mando y, si no tienes uno, te lo vendemos.</p>
         </li>
         <li>
           <h3 data-edit="dispositivo3Titulo">PS4</h3>
-          <p data-edit="dispositivo3Texto">Aprovecha tu PlayStation 4 para conectarte a distancia a una PS5 de nuestros Hosts y jugar GTA VI sin comprar la nueva consola.</p>
+          <p data-edit="dispositivo3Texto">Usa tu PlayStation 4 para conectarte a una PS5 y jugar GTA VI o probar juegos antes de comprarlos.</p>
         </li>
       </ul>
     </section>
@@ -896,14 +963,36 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
     </section>
     <section id="preguntas-frecuentes" class="steps" aria-labelledby="titulo-faq">
       <h2 id="titulo-faq" data-edit="faqTitulo">Preguntas frecuentes</h2>
-      <ul class="grid" role="list">
-        <li><h3 data-edit="faq1Pregunta">¿GTA VI ya está disponible hoy en Play5Remote?</h3><p data-edit="faq1Respuesta">Sí. GTA VI ya salió oficialmente en PlayStation 5 y en Play5Remote contamos actualmente con 4 Hosts con consolas PS5 reales y GTA VI disponible hoy. Puedes consultar los horarios libres en tiempo real y reservar tus horas directamente en @PlayRemote_bot en Telegram.</p></li>
-        <li><h3 data-edit="faq2Pregunta">¿Cómo puedo jugar GTA VI en PC, PS4 o celular sin comprar una PS5?</h3><p data-edit="faq2Respuesta">Con Play5Remote alquilas horas en una PlayStation 5 real de nuestros Hosts y te conectas a distancia por internet desde tu PC o laptop, tu PS4 o tu celular o tablet compatible. Así juegas GTA VI hoy mismo sin comprar la nueva consola ni invertir en una PC gamer.</p></li>
-        <li><h3 data-edit="faq3Pregunta">¿Desde qué dispositivos puedo jugar y qué requisitos necesito?</h3><p data-edit="faq3Respuesta">Puedes jugar desde PC o laptop, PS4 o celular y tablet compatibles con Uso a distancia, siempre sujeto a contar con una conexión a internet estable y la verificación previa en @PlayRemote_bot. Antes de reservar, abre @PlayRemote_bot en Telegram y usa «Ver requisitos» y «Probar mi internet» para confirmar el mando compatible, la configuración recomendada para tu dispositivo y la estabilidad de tu red.</p></li>
-        <li><h3 data-edit="faq4Pregunta">¿Cómo funciona el alquiler por horas y cómo reservo mi sesión?</h3><p data-edit="faq4Respuesta">Todo el proceso se gestiona desde nuestro bot oficial @PlayRemote_bot en Telegram. Allí revisas los requisitos, pruebas tu conexión, consultas las opciones de horas y la disponibilidad de horarios vigente, y reservas tu sesión con acompañamiento paso a paso.</p></li>
-        <li><h3 data-edit="faq5Pregunta">¿Necesito instalar GTA VI o tener una PC gamer potente?</h3><p data-edit="faq5Respuesta">No. El juego se ejecuta directamente en la PlayStation 5 real que alquilas a distancia, por lo que tu PC, laptop, PS4, celular o tablet solo recibe el video en tiempo real y envía los comandos de tu partida, sin necesitar una tarjeta gráfica potente ni descargar el peso completo del juego.</p></li>
-        <li><h3 data-edit="faq6Pregunta">¿Play5Remote es un servicio oficial de Sony o Rockstar Games?</h3><p data-edit="faq6Respuesta">No. Play5Remote es un servicio independiente de alquiler remoto de consolas PlayStation 5 reales y no está afiliado, asociado ni respaldado por Sony Interactive Entertainment, PlayStation, Rockstar Games ni Take-Two Interactive. Te acompañamos en la configuración inicial a través de @PlayRemote_bot para que pruebes tu conexión antes de reservar.</p></li>
-      </ul>
+      <div class="faq-lista">
+        <details class="faq-item">
+          <summary class="faq-pregunta">
+            <span data-edit="faq1Pregunta">¿Cómo puedo jugar GTA VI hoy sin comprar una PS5?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <p class="faq-respuesta" data-edit="faq1Respuesta">Te conectas a distancia a una PlayStation 5 real de nuestros Hosts y juegas por horas desde tu PC, PS4 o móvil. Consulta los horarios y reserva en @PlayRemote_bot.</p>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-pregunta">
+            <span data-edit="faq2Pregunta">¿Necesito una PC gamer o mando para jugar?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <p class="faq-respuesta" data-edit="faq2Respuesta">No necesitas una PC gamer porque el juego corre en nuestra PS5. Solo necesitas buen internet, la app de Uso a distancia y un mando compatible (si no tienes mando, tenemos mandos disponibles).</p>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-pregunta">
+            <span data-edit="faq3Pregunta">¿Cómo sé si mi internet aguanta antes de reservar?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <p class="faq-respuesta" data-edit="faq3Respuesta">Antes de agendar tus horas haces una prueba en @PlayRemote_bot con soporte humano. Te ayudamos a medir tu red, configurar todo y confirmar que te vaya fluido.</p>
+        </details>
+        <details class="faq-item">
+          <summary class="faq-pregunta">
+            <span data-edit="faq4Pregunta">¿Play5Remote es un servicio oficial de Sony o PlayStation?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <p class="faq-respuesta" data-edit="faq4Respuesta">No. Somos un servicio independiente de alquiler remoto de PlayStation 5 por horas, sin afiliación ni respaldo de Sony ni PlayStation.</p>
+        </details>
+      </div>
     </section>
     <section class="steps relacionados" aria-labelledby="titulo-relacionados">
       <h2 id="titulo-relacionados" data-edit="relacionadosTitulo">Explora más de Play5Remote</h2>
@@ -1088,25 +1177,25 @@ const SITE_CONTENT = {
   "marcaFin": "Remote",
   "modoJugar": "Jugar",
   "modoHost": "Ser Host",
-  "sobrelinea": "GTA VI disponible hoy · Alquiler remoto de PS5",
+  "sobrelinea": "Alquiler remoto de PS5 por horas · GTA 6 disponible",
   "titulo": "Juega GTA VI YA sin comprar PS5",
-  "introduccion": "Conéctate a distancia a una PS5 real de nuestros Hosts (4 Hosts con GTA VI disponible hoy) desde tu PC, celular o PS4 y juega por horas reservando en @PlayRemote_bot.",
-  "accion": "Empezar hoy en Telegram",
-  "avisoDisponibilidad": "4 Hosts con GTA VI activo hoy. Consulta disponibilidad de horarios en tiempo real dentro de @PlayRemote_bot.",
-  "beneficiosTitulo": "Por qué jugar GTA VI en Play5Remote hoy",
-  "beneficio1Titulo": "Consolas PS5 reales con GTA VI ya disponible",
-  "beneficio1Texto": "Contamos con 4 Hosts con PlayStation 5 reales y GTA VI listo para jugar hoy. Alquilas por horas sin comprar consola y consultas horarios disponibles directamente en @PlayRemote_bot.",
-  "beneficio2Titulo": "Desde tu PC, PS4 o celular compatible",
-  "beneficio2Texto": "Te conectas mediante Uso a distancia desde tu computadora, tu PlayStation 4 o tu celular o tablet compatible, sin exigir una tarjeta gráfica gamer ni descargar el juego en tu equipo.",
-  "beneficio3Titulo": "Conexión estable verificada antes de reservar",
-  "beneficio3Texto": "Antes de agendar tu sesión puedes revisar los requisitos y hacer una prueba de internet guiada en Telegram para comprobar que tu red es apta para juego remoto.",
-  "dispositivosTitulo": "Dónde puedes jugar",
-  "dispositivo1Titulo": "PC o Laptop",
-  "dispositivo1Texto": "Juega desde tu computadora con conexión estable y controla tu partida sin necesidad de una gráfica gamer ni consola propia.",
-  "dispositivo2Titulo": "Celular o Tablet",
-  "dispositivo2Texto": "Conéctate desde tu teléfono o tablet compatible con buena conexión y verifica en @PlayRemote_bot la configuración recomendada antes de reservar.",
+  "introduccion": "Conéctate a distancia en una PlayStation 5 desde tu PC, PS4 o móvil.",
+  "accion": "Jugar",
+  "avisoDisponibilidad": "Comienza hoy, revisa requisitos, prueba tu conexión y reserva en nuestro bot de Telegram @PlayRemote_bot.",
+  "beneficiosTitulo": "Por qué jugar GTA VI con nosotros",
+  "beneficio1Titulo": "PS5 reales con GTA VI esperan por ti en Play5Remote",
+  "beneficio1Texto": "Juega GTA 6 en una PlayStation 5 desde tu casa, reserva las horas que desees y gana horas gratis invitando a tus amigos.",
+  "beneficio2Titulo": "Juega GTA 6 desde tu PC, PS4 o móvil",
+  "beneficio2Texto": "Conéctate con la app de uso a distancia en tu computadora, PlayStation 4, celular o tablet, aunque tu equipo sea de bajo rendimiento.",
+  "beneficio3Titulo": "Prueba tu conexión con Play5Remote antes de reservar",
+  "beneficio3Texto": "Recibe soporte humano para tu prueba. Te ayudamos a comprobar tu red, a configurar y conectarte. Porque nos importa que juegues bien.",
+  "dispositivosTitulo": "¿Dónde puedes jugar?",
+  "dispositivo1Titulo": "PC o laptop",
+  "dispositivo1Texto": "Juega desde tu computadora o laptop con conexión estable, sin tarjeta gráfica gamer ni consola propia.",
+  "dispositivo2Titulo": "Celular o tablet",
+  "dispositivo2Texto": "Conéctate desde tu teléfono móvil o tablet. Te ayudamos a configurar tu mando y, si no tienes uno, te lo vendemos.",
   "dispositivo3Titulo": "PS4",
-  "dispositivo3Texto": "Aprovecha tu PlayStation 4 para conectarte a distancia a una PS5 de nuestros Hosts y jugar GTA VI sin comprar la nueva consola.",
+  "dispositivo3Texto": "Usa tu PlayStation 4 para conectarte a una PS5 y jugar GTA VI o probar juegos antes de comprarlos.",
   "pasos": "Cómo funciona",
   "requisitosTitulo": "Revisa los requisitos",
   "requisitosTexto": "Abre @PlayRemote_bot en Telegram y selecciona «Ver requisitos» para confirmar dispositivo, mando compatible y condiciones de conexión.",
@@ -1115,18 +1204,14 @@ const SITE_CONTENT = {
   "reservaTitulo": "Consulta horarios y juega hoy",
   "reservaTexto": "Revisa en @PlayRemote_bot los horarios disponibles en las PS5 de nuestros Hosts con GTA VI, elige tu bloque de horas y conéctate a distancia con acompañamiento paso a paso.",
   "faqTitulo": "Preguntas frecuentes",
-  "faq1Pregunta": "¿GTA VI ya está disponible hoy en Play5Remote?",
-  "faq1Respuesta": "Sí. GTA VI ya salió oficialmente en PlayStation 5 y en Play5Remote contamos actualmente con 4 Hosts con consolas PS5 reales y GTA VI disponible hoy. Puedes consultar los horarios libres en tiempo real y reservar tus horas directamente en @PlayRemote_bot en Telegram.",
-  "faq2Pregunta": "¿Cómo puedo jugar GTA VI en PC, PS4 o celular sin comprar una PS5?",
-  "faq2Respuesta": "Con Play5Remote alquilas horas en una PlayStation 5 real de nuestros Hosts y te conectas a distancia por internet desde tu PC o laptop, tu PS4 o tu celular o tablet compatible. Así juegas GTA VI hoy mismo sin comprar la nueva consola ni invertir en una PC gamer.",
-  "faq3Pregunta": "¿Desde qué dispositivos puedo jugar y qué requisitos necesito?",
-  "faq3Respuesta": "Puedes jugar desde PC o laptop, PS4 o celular y tablet compatibles con Uso a distancia, siempre sujeto a contar con una conexión a internet estable y la verificación previa en @PlayRemote_bot. Antes de reservar, abre @PlayRemote_bot en Telegram y usa «Ver requisitos» y «Probar mi internet» para confirmar el mando compatible, la configuración recomendada para tu dispositivo y la estabilidad de tu red.",
-  "faq4Pregunta": "¿Cómo funciona el alquiler por horas y cómo reservo mi sesión?",
-  "faq4Respuesta": "Todo el proceso se gestiona desde nuestro bot oficial @PlayRemote_bot en Telegram. Allí revisas los requisitos, pruebas tu conexión, consultas las opciones de horas y la disponibilidad de horarios vigente, y reservas tu sesión con acompañamiento paso a paso.",
-  "faq5Pregunta": "¿Necesito instalar GTA VI o tener una PC gamer potente?",
-  "faq5Respuesta": "No. El juego se ejecuta directamente en la PlayStation 5 real que alquilas a distancia, por lo que tu PC, laptop, PS4, celular o tablet solo recibe el video en tiempo real y envía los comandos de tu partida, sin necesitar una tarjeta gráfica potente ni descargar el peso completo del juego.",
-  "faq6Pregunta": "¿Play5Remote es un servicio oficial de Sony o Rockstar Games?",
-  "faq6Respuesta": "No. Play5Remote es un servicio independiente de alquiler remoto de consolas PlayStation 5 reales y no está afiliado, asociado ni respaldado por Sony Interactive Entertainment, PlayStation, Rockstar Games ni Take-Two Interactive. Te acompañamos en la configuración inicial a través de @PlayRemote_bot para que pruebes tu conexión antes de reservar.",
+  "faq1Pregunta": "¿Cómo puedo jugar GTA VI hoy sin comprar una PS5?",
+  "faq1Respuesta": "Te conectas a distancia a una PlayStation 5 real de nuestros Hosts y juegas por horas desde tu PC, PS4 o móvil. Consulta los horarios y reserva en @PlayRemote_bot.",
+  "faq2Pregunta": "¿Necesito una PC gamer o mando para jugar?",
+  "faq2Respuesta": "No necesitas una PC gamer porque el juego corre en nuestra PS5. Solo necesitas buen internet, la app de Uso a distancia y un mando compatible (si no tienes mando, tenemos mandos disponibles).",
+  "faq3Pregunta": "¿Cómo sé si mi internet aguanta antes de reservar?",
+  "faq3Respuesta": "Antes de agendar tus horas haces una prueba en @PlayRemote_bot con soporte humano. Te ayudamos a medir tu red, configurar todo y confirmar que te vaya fluido.",
+  "faq4Pregunta": "¿Play5Remote es un servicio oficial de Sony o PlayStation?",
+  "faq4Respuesta": "No. Somos un servicio independiente de alquiler remoto de PlayStation 5 por horas, sin afiliación ni respaldo de Sony ni PlayStation.",
   "relacionadosTitulo": "Explora más de Play5Remote",
   "relacionadosJugar": "¿Quieres ver todos los detalles del alquiler remoto de PS5? Visita la página para jugadores.",
   "relacionadosHost": "¿Ya tienes una PS5 en casa? Descubre cómo ofrecerla en el Programa de Hosts.",

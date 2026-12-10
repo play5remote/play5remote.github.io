@@ -469,6 +469,25 @@
   --icono-remate: round;
   --icono-union: round;
 
+  /* Redes sociales */
+  --redes-separacion: 8px;
+  --redes-boton: 44px;
+  --redes-icono: 20px;
+  --redes-radio: 12px;
+  --redes-color: var(--text);
+  --redes-fondo: var(--surface);
+  --redes-borde: var(--border);
+  --redes-hover: var(--accent);
+  --redes-seleccion-fondo: #16304a;
+  --redes-seleccion-borde: var(--redes-hover);
+  --redes-presion-fondo: #214871;
+  --redes-elevacion: -3px;
+  --redes-presion: 1px;
+  --redes-duracion: 180ms;
+  --redes-presion-duracion: 80ms;
+  --redes-ritmo: ease-out;
+  --redes-inactivo: .75;
+
   /* Pie de página */
   --pie-padding: 18px 0;
   --pie-gap: 16px;
@@ -486,6 +505,44 @@ header{border-bottom: var(--borde-seccion-ancho) var(--borde-estilo) var(--borde
 nav{display:var(--navegacion-display);justify-content:var(--navegacion-justify-content);align-items:var(--navegacion-align-items);gap:var(--navegacion-gap);padding:var(--navegacion-padding)}
 footer{border-top:var(--borde-seccion-ancho) var(--borde-estilo) var(--border);color:var(--muted);font-size:var(--pie-font-size)}
 footer .wrap{display:var(--navegacion-display);justify-content:var(--navegacion-justify-content);align-items:var(--navegacion-align-items);flex-wrap:wrap;gap:var(--pie-gap);padding:var(--pie-padding)}
+.redes-sociales{display:flex;flex-wrap:wrap;gap:var(--redes-separacion)}
+.red-social{
+  display:grid;
+  place-items:center;
+  width:var(--redes-boton);
+  height:var(--redes-boton);
+  border:var(--borde-seccion-ancho) var(--borde-estilo) var(--redes-borde);
+  border-radius:var(--redes-radio);
+  color:var(--redes-color);
+  background-color:var(--redes-fondo);
+  transition-property:translate,background-color,border-color,color;
+  transition-duration:var(--redes-duracion);
+  transition-timing-function:var(--redes-ritmo);
+}
+.red-social svg{width:var(--redes-icono);height:var(--redes-icono);fill:currentColor}
+.red-social[aria-disabled=true]{opacity:var(--redes-inactivo)}
+.red-social[href]:focus-visible{
+  translate:0 var(--redes-elevacion);
+  color:var(--redes-hover);
+  outline-color:var(--redes-hover);
+  border-color:var(--redes-seleccion-borde);
+  background-color:var(--redes-seleccion-fondo);
+}
+@media (hover:hover){
+  .red-social[href]:hover{
+    translate:0 var(--redes-elevacion);
+    color:var(--redes-hover);
+    border-color:var(--redes-seleccion-borde);
+    background-color:var(--redes-seleccion-fondo);
+  }
+}
+.red-social[href]:active{
+  translate:0 var(--redes-presion);
+  color:var(--redes-hover);
+  border-color:var(--redes-seleccion-borde);
+  background-color:var(--redes-presion-fondo);
+  transition-duration:var(--redes-presion-duracion);
+}
 .brand{font-weight:var(--marca-font-weight);letter-spacing:var(--marca-letter-spacing);text-decoration:var(--marca-text-decoration);font-size:var(--marca-font-size)}
 .brand span:not(.marca-texto){color:var(--accent)}
 .hero{display:var(--hero-display);grid-template-columns:var(--hero-grid-template-columns);align-items:var(--hero-align-items);gap:var(--hero-gap);padding:var(--hero-padding);min-height:var(--hero-min-height)}
@@ -704,7 +761,11 @@ body::after {
 .grid svg { stroke: var(--luz-secundaria); }
 @media (prefers-reduced-motion: reduce) {
   body::before, .hero::before, .grid li::before { animation: var(--movimiento-reducido); }
-  .grid li, .cta[href] { transition: var(--movimiento-reducido); }
+  .grid li, .red-social, .cta[href] { transition: var(--movimiento-reducido); }
+  .redes-sociales .red-social:is(:hover, :focus-visible, :active) {
+    translate:var(--movimiento-reducido);
+    transition:var(--movimiento-reducido);
+  }
 }
 .ajustes {
   position: var(--panel-position);
@@ -1005,6 +1066,26 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
   <footer>
     <div class="wrap">
       <span data-edit="pieLegal">Play5Remote · Servicio independiente no afiliado ni respaldado por Sony, PlayStation, Rockstar Games ni Take-Two Interactive.</span>
+      <div class="redes-sociales">
+        <a class="red-social" aria-labelledby="red-instagram" data-edit="enlaceInstagram" data-edit-attr="href" href="https://www.instagram.com/play5remote/?hl=es">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <title id="red-instagram" data-edit="accesibilidadInstagram" data-edit-aux>Instagram</title>
+            <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><circle cx="17.5" cy="6.5" r="1.25"/>
+          </svg>
+        </a>
+        <a class="red-social" role="link" aria-disabled="true" aria-labelledby="red-x" data-edit="enlaceX" data-edit-attr="href">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <title id="red-x" data-edit="accesibilidadX" data-edit-aux>X</title>
+            <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l7.3-8.4L2 2h6.5l4.4 6.7L18.9 2Zm-1.1 18h1.7L7.6 3.9H5.8L17.8 20Z"/>
+          </svg>
+        </a>
+        <a class="red-social" role="link" aria-disabled="true" aria-labelledby="red-facebook" data-edit="enlaceFacebook" data-edit-attr="href">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <title id="red-facebook" data-edit="accesibilidadFacebook" data-edit-aux>Facebook</title>
+            <path d="M14 22v-9h3l.5-3H14V8c0-.9.3-1.5 1.5-1.5H18V3.8A19 19 0 0 0 15.4 3C12.7 3 11 4.7 11 7.7V10H8v3h3v9h3Z"/>
+          </svg>
+        </a>
+      </div>
     </div>
   </footer>
 <aside class="ajustes" id="ajustes-luces" aria-labelledby="titulo-ajustes" hidden>
@@ -1172,6 +1253,15 @@ const SITE_CONTENT = {
   "enlaceHostEtiqueta": "Ser Host · destino",
   "enlaceTelegram": "https://t.me/PlayRemote_bot",
   "enlaceTelegramEtiqueta": "Telegram · destino",
+  "enlaceInstagram": "https://www.instagram.com/play5remote/?hl=es",
+  "enlaceInstagramEtiqueta": "Instagram · destino",
+  "accesibilidadInstagram": "Instagram",
+  "enlaceX": "",
+  "enlaceXEtiqueta": "X · destino",
+  "accesibilidadX": "X",
+  "enlaceFacebook": "",
+  "enlaceFacebookEtiqueta": "Facebook · destino",
+  "accesibilidadFacebook": "Facebook",
   "marcaInicio": "Play",
   "marcaNumero": "5",
   "marcaFin": "Remote",
@@ -1391,6 +1481,24 @@ const SITE_CONTENT = {
   "css:--navegacion-align-items": "--navegacion-align-items",
   "css:--navegacion-gap": "--navegacion-gap",
   "css:--navegacion-padding": "--navegacion-padding",
+  "grupo:Redes sociales": "Redes sociales",
+  "css:--redes-separacion": "--redes-separacion",
+  "css:--redes-boton": "--redes-boton",
+  "css:--redes-icono": "--redes-icono",
+  "css:--redes-radio": "--redes-radio",
+  "css:--redes-color": "--redes-color",
+  "css:--redes-fondo": "--redes-fondo",
+  "css:--redes-borde": "--redes-borde",
+  "css:--redes-hover": "--redes-hover",
+  "css:--redes-seleccion-fondo": "Fondo de selección",
+  "css:--redes-seleccion-borde": "Borde de selección",
+  "css:--redes-presion-fondo": "Fondo al presionar",
+  "css:--redes-elevacion": "Desplazamiento al seleccionar",
+  "css:--redes-presion": "Desplazamiento al presionar",
+  "css:--redes-duracion": "Duración de selección",
+  "css:--redes-presion-duracion": "Duración de presión",
+  "css:--redes-ritmo": "Curva de transición",
+  "css:--redes-inactivo": "--redes-inactivo",
   "grupo:Pie de página": "Pie de página",
   "css:--pie-padding": "Espaciado interior del pie",
   "css:--pie-gap": "Separación del pie",

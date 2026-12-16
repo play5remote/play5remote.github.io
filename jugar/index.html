@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#070B14">
 <title data-edit="tituloPestana">Play5Remote | Juega en una PS5 a distancia</title>
-<meta name="description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayRemote_bot.">
+<meta name="description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayremoteBot.">
 <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon.png">
 <link rel="canonical" href="https://play5remote.github.io/jugar/">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://play5remote.github.io/jugar/">
 <meta property="og:title" content="Play5Remote | Juega en una PS5 a distancia">
-<meta property="og:description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayRemote_bot.">
+<meta property="og:description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayremoteBot.">
 <meta property="og:image" content="https://play5remote.github.io/assets/play5remote-social.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="Play5Remote — Alquiler remoto de PS5, junto a una consola PS5 y un mando DualSense sobre una plataforma con luz de neón azul">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Play5Remote | Juega en una PS5 a distancia">
-<meta name="twitter:description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayRemote_bot.">
+<meta name="twitter:description" content="Juega en una PS5 real a distancia con alquiler remoto por horas. Revisa requisitos, prueba tu internet y reserva en Telegram con @PlayremoteBot.">
 <meta name="twitter:image" content="https://play5remote.github.io/assets/play5remote-social.jpg">
 <meta name="twitter:image:alt" content="Play5Remote — Alquiler remoto de PS5, junto a una consola PS5 y un mando DualSense sobre una plataforma con luz de neón azul">
 <script type="application/ld+json">
@@ -42,7 +42,7 @@
       "name": "Play5Remote — Alquiler remoto de PlayStation 5 por horas",
       "serviceType": "Alquiler remoto de PlayStation 5 por horas",
       "url": "https://play5remote.github.io/jugar/",
-      "description": "Alquila tiempo en una PlayStation 5 real y juega por internet a distancia. Revisa requisitos, prueba tu conexión y consulta opciones o reserva tu sesión mediante el bot oficial @PlayRemote_bot en Telegram. Servicio independiente no afiliado ni respaldado por Sony ni PlayStation.",
+      "description": "Alquila tiempo en una PlayStation 5 real y juega por internet a distancia. Revisa requisitos, prueba tu conexión y consulta opciones o reserva tu sesión mediante el bot oficial @PlayremoteBot en Telegram. Servicio independiente no afiliado ni respaldado por Sony ni PlayStation.",
       "provider": {
         "@type": "Organization",
         "name": "Play5Remote",
@@ -54,8 +54,8 @@
       },
       "availableChannel": {
         "@type": "ServiceChannel",
-        "name": "Bot de Telegram @PlayRemote_bot",
-        "serviceUrl": "https://t.me/PlayRemote_bot",
+        "name": "Bot de Telegram @PlayremoteBot",
+        "serviceUrl": "https://t.me/PlayremoteBot",
         "availableLanguage": "es"
       }
     }
@@ -67,6 +67,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;750;850&amp;family=Outfit:wght@600;700&amp;display=swap" rel="stylesheet">
 <style id="estilos-landing">
 :root {
+  /* Guía de Axis */
+  --axis-tamano: 56px;
+  --axis-margen: 12px;
+  --axis-capa: 4;
+  --axis-radio: 50%;
+  --axis-ancho: 18rem;
+  --axis-borde: 1px solid #38bdf8;
+  --axis-sombra: 0 4px 18px #02061799;
+  --axis-relleno: 0;
+  --axis-cierre: 44px;
   /* Paleta, superficies, texto y foco */
   --esquema-color: dark;
   color-scheme: var(--esquema-color);
@@ -690,15 +700,16 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
 }
 .modos a[href]:hover { color: var(--foco); }
 </style>
+<link rel="stylesheet" href="../axis-guia.css">
 </head>
 <body id="inicio">
   <div class="fondo-malla" aria-hidden="true"></div>
   <header>
     <nav class="wrap" aria-label="Principal" data-edit="accesibilidadNavegacion" data-edit-attr="aria-label">
-      <a class="brand" href="#inicio" data-edit="enlaceInicio" data-edit-attr="href"><span class="marca-texto" data-edit="marcaInicio">Play</span><span data-edit="marcaNumero">5</span><span class="marca-texto" data-edit="marcaFin">Remote</span></a>
+      <a class="brand" href="../" data-edit="enlaceInicio" data-edit-attr="href"><span class="marca-texto" data-edit="marcaInicio">Play</span><span data-edit="marcaNumero">5</span><span class="marca-texto" data-edit="marcaFin">Remote</span></a>
       <div class="modos">
-        <span aria-current="page"><span data-edit="modoJugar">Jugar</span></span>
-        <a href="../index.html" data-edit="enlaceHost" data-edit-attr="href"><span data-edit="modoHost">Ser Host</span></a>
+        <a href="../jugar-gta-6/" data-edit="enlaceGta6" data-edit-attr="href"><span data-edit="modoJugar">Jugar</span></a>
+        <a href="../hosts/" data-edit="enlaceHost" data-edit-attr="href"><span data-edit="modoHost">Host</span></a>
       </div>
     </nav>
   </header>
@@ -707,7 +718,7 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
       <div>
         <h1 id="titulo" data-edit="titulo">Juega en una PS5 a distancia</h1>
         <p class="intro" data-edit="introduccion">Alquila tiempo en una PlayStation 5 real y juega por internet. Empieza en nuestro bot de Telegram.</p>
-        <a class="cta" href="https://t.me/PlayRemote_bot" rel="noopener noreferrer" data-edit="enlaceTelegram" data-edit-attr="href">
+        <a class="cta" href="https://t.me/PlayremoteBot" rel="noopener noreferrer" data-edit="enlaceTelegram" data-edit-attr="href">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 11 16-6-3 14-5-4-3 3v-5l8-5-10 6-3-1z"/></svg>
           <span data-edit="accion">Empezar en Telegram</span>
         </a>
@@ -722,12 +733,32 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
       </ol>
     </section>
     <section class="steps" aria-labelledby="titulo-gta6">
-      <h2 id="titulo-gta6"><a href="../jugar-gta-6/index.html" data-edit="enlaceGta6" data-edit-attr="href"><span data-edit="guiaGta6">Jugar GTA VI hoy en PC sin PS5</span></a></h2>
+      <h2 id="titulo-gta6"><a href="../jugar-gta-6/" data-edit="enlaceGta6" data-edit-attr="href"><span data-edit="guiaGta6">Jugar GTA VI hoy en PC sin PS5</span></a></h2>
     </section>
   </main>
+<div id="axis-guia" data-role="play">
+  <button type="button" id="axis-abrir" aria-expanded="false" aria-controls="axis-pista" aria-label="Ayuda de Axis" data-edit="axisAbrir" data-edit-attr="aria-label"><play-orbe aria-hidden="true"><img src="../assets/axis.webp" alt=""></play-orbe></button>
+  <div id="axis-pista" hidden>
+    <div role="status">
+      <span hidden data-edit-aux data-edit="axisTexto0">Abre Telegram y elige «Ver requisitos» para empezar.</span>
+      <span hidden data-edit-aux data-edit="axisTexto1">Prueba tu conexión en el bot antes de reservar.</span>
+      <span hidden data-edit-aux data-edit="axisTexto2">Abre la guía de GTA VI para consultar cómo jugar desde tu PC.</span>
+    </div>
+    <button type="button" id="axis-cerrar" aria-label="Cerrar pista de Axis" data-edit="axisCerrar" data-edit-attr="aria-label">×</button>
+  </div>
+</div>
+<script src="../orbe.js" defer></script>
+<script src="../axis-guia.js" defer></script>
+
   <footer>
     <div class="wrap">
       <span data-edit="pie">Play5Remote es un servicio independiente, sin afiliación con Sony ni PlayStation.</span>
+      <a class="red-social" href="https://x.com/Play5Remote" target="_blank" rel="noopener noreferrer" aria-labelledby="red-x" data-edit="enlaceX" data-edit-attr="href">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <title id="red-x" data-edit="accesibilidadX" data-edit-aux>X</title>
+          <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l7.3-8.4L2 2h6.5l4.4 6.7L18.9 2Zm-1.1 18h1.7L7.6 3.9H5.8L17.8 20Z"/>
+        </svg>
+      </a>
     </div>
   </footer>
 <aside class="ajustes" id="ajustes-luces" aria-labelledby="titulo-ajustes" hidden>
@@ -875,22 +906,40 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
 </aside>
 <script>
 const SITE_CONTENT = {
+  "axisAbrir": "Ayuda de Axis",
+  "axisCerrar": "Cerrar pista de Axis",
+  "grupo:Guía de Axis": "Guía de Axis",
+  "css:--axis-tamano": "--axis-tamano",
+  "css:--axis-margen": "--axis-margen",
+  "css:--axis-capa": "--axis-capa",
+  "css:--axis-radio": "--axis-radio",
+  "css:--axis-ancho": "--axis-ancho",
+  "css:--axis-borde": "--axis-borde",
+  "css:--axis-sombra": "--axis-sombra",
+  "css:--axis-relleno": "--axis-relleno",
+  "css:--axis-cierre": "--axis-cierre",
+  "axisTexto0": "Abre Telegram y elige «Ver requisitos» para empezar.",
+  "axisTexto1": "Prueba tu conexión en el bot antes de reservar.",
+  "axisTexto2": "Abre la guía de GTA VI para consultar cómo jugar desde tu PC.",
   "tituloPestana": "Play5Remote | Juega en una PS5 a distancia",
   "accesibilidadNavegacion": "Principal",
-  "enlaceInicio": "#inicio",
+  "enlaceInicio": "../",
   "enlaceInicioEtiqueta": "Marca · destino",
-  "enlaceGta6": "../jugar-gta-6/index.html",
+  "enlaceGta6": "../jugar-gta-6/",
   "enlaceGta6Etiqueta": "Guía de GTA VI · destino",
   "guiaGta6": "Jugar GTA VI hoy en PC sin PS5",
-  "enlaceHost": "../index.html",
-  "enlaceHostEtiqueta": "Ser Host · destino",
-  "enlaceTelegram": "https://t.me/PlayRemote_bot",
+  "enlaceHost": "../hosts/",
+  "enlaceHostEtiqueta": "Host · destino",
+  "enlaceTelegram": "https://t.me/PlayremoteBot",
   "enlaceTelegramEtiqueta": "Telegram · destino",
   "marcaInicio": "Play",
   "marcaNumero": "5",
   "marcaFin": "Remote",
   "modoJugar": "Jugar",
-  "modoHost": "Ser Host",
+  "enlaceX": "https://x.com/Play5Remote",
+  "enlaceXEtiqueta": "X · destino",
+  "accesibilidadX": "X",
+  "modoHost": "Host",
   "titulo": "Juega en una PS5 a distancia",
   "introduccion": "Alquila tiempo en una PlayStation 5 real y juega por internet. Empieza en nuestro bot de Telegram.",
   "accion": "Empezar en Telegram",

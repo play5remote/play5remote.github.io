@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   const raiz = document.documentElement;
   const hoja = document.querySelector('#estilos-landing');
   const panel = document.querySelector('#ajustes-luces');
@@ -6,14 +6,22 @@
   const estado = document.querySelector('#estado-ajustes');
   const respaldo = document.querySelector('#texto-ajustes');
   const controles = [...panel.querySelectorAll('input[data-variable]')];
-  const bloqueFuente = hoja.textContent.match(/^\s*(:root\s*\{[^}]*\})/)[1];
+  // Lee el CSS original para exportar los comentarios y los valores tal como fueron escritos.
+  let fuente = hoja.textContent;
+  if (hoja instanceof HTMLLinkElement) {
+    const respuesta = await fetch(hoja.href);
+    if (!respuesta.ok) throw new Error('No se pudo leer la hoja de estilos del editor.');
+    fuente = await respuesta.text();
+  }
+  const bloqueFuente = fuente.match(/^\s*(:root\s*\{[^}]*\})/)[1];
   const patronVariable = /^([ \t]*(--[\w-]+):[ \t]*)([^\r\n]+)(;)[ \t]*$/gm;
   const predeterminados = new Map([...bloqueFuente.matchAll(patronVariable)].map(([, , clave, valor]) => [clave, valor.trim()]));
   const valores = new Map();
   const controlesExtra = document.querySelector('#controles-adicionales');
   const destinos = document.querySelector('#destinos');
   const auxiliares = document.querySelector('#textos-auxiliares');
-  const consultaMovil = [...hoja.sheet.cssRules].find(regla => regla.media?.mediaText.startsWith('(max-width:'));
+  const hojaDiseno = document.querySelector('#estilos-portada') ?? hoja;
+  const consultaMovil = [...hojaDiseno.sheet.cssRules].find(regla => regla.media?.mediaText.startsWith('(max-width:'));
   const vinculados = [...document.querySelectorAll('[data-edit]')];
   const enlaces = vinculados.filter(elemento => elemento.dataset.editAttr === 'href');
   const imagenesEditables = [...document.querySelectorAll('img[data-edit-src]')];
@@ -34,7 +42,7 @@
   let focoPrevio;
 
   // El ángulo inicial registrado es un respaldo; los fotogramas leen los tokens.
-  if (document.querySelector('#host-rgb') && typeof CSS.registerProperty === 'function') {
+  if (predeterminados.has('--rgb-angulo-inicial') && typeof CSS.registerProperty === 'function') {
     CSS.registerProperty({
       name: '--giro-rgb', syntax: '<angle>', inherits: false, initialValue: '0deg'
     });
@@ -145,7 +153,7 @@
     "offset": "indicador-parada-inicial indicador-parada-central indicador-parada-final ya-contorno-parada-cian ya-contorno-parada-azul ya-contorno-parada-violeta ya-contorno-parada-magenta",
     "proporcion": "vidrio-fondo vidrio-luz-cian-intensidad vidrio-luz-violeta-intensidad",
     "length-percentage": "fondo-parada fondo-parada-uno fondo-parada-dos fondo-parada-tres aurora-parada halo-parada malla-inicio malla-fin vidrio-reflejo-parada vidrio-luz-cian-x vidrio-luz-cian-y vidrio-luz-cian-radio-x vidrio-luz-cian-radio-y vidrio-luz-violeta-x vidrio-luz-violeta-y vidrio-luz-violeta-radio-x vidrio-luz-violeta-radio-y vidrio-luz-parada contenedor-maximo contenedor-margen-total panel-ancho-maximo panel-margen-total vidrio-linea-ancho malla-trazo malla-paso fondo-parada-inicio fondo-parada-fin fondo-parada-luces-inicio aurora-parada-inicio halo-parada-inicio vidrio-halos-parada-inicio vidrio-reflejo-parada-inicio vidrio-linea-parada-inicio vidrio-linea-parada-centro vidrio-linea-parada-fin cta-movil-parada-cian cta-movil-parada-azul escenario-parada-inicio escenario-parada-fin",
-    "angle-percentage": "rgb-parada-primaria rgb-parada-secundaria rgb-parada-violeta rgb-parada-magenta rgb-parada-cierre",
+    "angle-percentage": "rgb-parada-primaria rgb-parada-secundaria rgb-parada-reposo rgb-parada-cian rgb-parada-cierre",
     "radial": "fondo-sombra-uno fondo-sombra-dos fondo-sombra-tres aurora-centro-uno aurora-centro-dos aurora-centro-tres halo-centro-cian halo-centro-azul malla-centro vidrio-reflejo-centro escenario-centro",
     "sombra-imagen": "imagen-sombra",
     "blur": "aurora-blur halo-blur vidrio-blur",
@@ -165,10 +173,41 @@
     "z-index": "capa-aurora capa-borde capa-halo capa-textura capa-panel"
   };
   tiposCSS.color += ' ya-coral ya-rosa ya-violeta palmera-hojas-color';
+  tiposCSS.color += ' accion-fondo';
+  tiposCSS.color += ' globo-fondo globo-linea';
+  tiposCSS['px-positivos'] = 'globo-grosor globo-cola globo-radio';
+  tiposCSS.padding += ' globo-padding';
+  tiposCSS.margin += ' portada-titulo-margin';
+  tiposCSS.gap += ' portada-accion-gap';
+  tiposCSS.padding += ' portada-padding portada-movil-padding';
+  tiposCSS['font-weight'] += ' portada-titulo-peso';
+  tiposCSS['text-align'] += ' portada-titulo-alineacion';
+  tiposCSS['margin-block-start'] = 'portada-accion-margin';
   tiposCSS.angulo += ' ya-angulo';
   tiposCSS['length-percentage'] += ' ya-parada-coral ya-parada-rosa ya-parada-violeta';
   tiposCSS['length-percentage'] += ' hero-arte-sangrado-maximo';
   tiposCSS.proporcion += ' hero-arte-fundido-derecho';
+  tiposCSS.duracion += ' entrada-portada-duracion entrada-portada-desfase';
+  tiposCSS['animation-timing-function'] += ' entrada-portada-ritmo entrada-portada-pulso-ritmo entrada-portada-barrido-ritmo entrada-portada-barrido-trayecto entrada-portada-borde-ritmo';
+  tiposCSS.inset += ' entrada-portada-pulso-area entrada-portada-barrido-origen';
+  tiposCSS['length-percentage'] += ' entrada-portada-pulso-parada entrada-portada-barrido-parada';
+  tiposCSS.height += ' entrada-portada-barrido-alto entrada-portada-barrido-alto-movil';
+  tiposCSS.width += ' entrada-portada-barrido-ancho';
+  tiposCSS.opacidad += ' entrada-portada-pulso-opacidad entrada-portada-barrido-opacidad entrada-portada-borde-opacidad';
+  tiposCSS.escala += ' entrada-portada-pulso-escala-inicial entrada-portada-pulso-escala-final';
+  tiposCSS.traslacion += ' entrada-portada-barrido-inicio entrada-portada-barrido-izquierda entrada-portada-barrido-derecha entrada-portada-barrido-movil-primero entrada-portada-barrido-movil-segundo';
+
+  tiposCSS.color += ' marca-cian orbe-reposo orbe-jugar';
+
+  // Controles de la guía compartida por Hosts y Jugar.
+  Object.assign(tiposCSS, {
+    'width': (tiposCSS['width'] || '') + ' axis-tamano axis-ancho axis-cierre',
+    'padding': (tiposCSS['padding'] || '') + ' axis-margen axis-relleno',
+    'z-index': (tiposCSS['z-index'] || '') + ' axis-capa',
+    'border-radius': (tiposCSS['border-radius'] || '') + ' axis-radio',
+    'border': (tiposCSS['border'] || '') + ' axis-borde',
+    'box-shadow': (tiposCSS['box-shadow'] || '') + ' axis-sombra',
+  });
 
   const tipoPorVariable = new Map(Object.entries(tiposCSS).flatMap(([tipo, claves]) =>
     claves.split(' ').map(clave => ['--' + clave, tipo])));
@@ -193,6 +232,14 @@
       case 'angle-percentage':
         return CSS.supports('background-image', 'conic-gradient(red ' + valor + ', blue)');
       case 'breakpoint': return esAnchoMovil(valor);
+      case 'px-positivos': return esAnchoMovil(valor);
+      case 'curva-recorrido':
+        try {
+          new KeyframeEffect(null, [], { easing: valor });
+          return true;
+        } catch {
+          return false;
+        }
       case 'svg-coordinate': return /^-?(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(valor);
       case 'offset': return /^(?:\d+(?:\.\d+)?|\.\d+)%?$/.test(valor) && +valor.replace('%', '') <= (valor.endsWith('%') ? 100 : 1);
       case 'radio-contorno': return /^(?:\d+(?:\.\d+)?|\.\d+)$/.test(valor) && +valor <= 4;
@@ -238,7 +285,7 @@
     control.setAttribute('aria-valuetext', valor);
   }
 
-  const rangos = new Set(controles.map(control => control.dataset.variable));
+  const variablesConControl = new Set(controles.map(control => control.dataset.variable));
   let grupo;
   for (const linea of bloqueFuente.split('\n')) {
     const comentario = linea.match(/^\s*\/\* (.+) \*\/$/);
@@ -251,7 +298,7 @@
       continue;
     }
     const variable = linea.match(/^\s*(--[\w-]+):/)?.[1];
-    if (!variable || rangos.has(variable)) continue;
+    if (!variable || variablesConControl.has(variable)) continue;
     if (!grupo.isConnected) controlesExtra.append(grupo);
     const etiqueta = document.createElement('label');
     const nombre = document.createElement('span');
@@ -300,15 +347,18 @@
   const destinosOpcionales = new Set(['enlaceWhatsApp', 'enlaceInstagram', 'enlaceX', 'enlaceFacebook']);
 
   const rutasEntrePaginas = {
-    enlaceJugar: './jugar/index.html',
-    enlaceHost: '../index.html',
-    enlaceJugarRelativo: '../jugar/index.html',
-    enlaceGta6: '../jugar-gta-6/index.html'
+    enlaceInicio: '../',
+    enlaceHostPortada: './hosts/',
+    enlaceJugar: ['./jugar-gta-6/', '../jugar-gta-6/'],
+    enlaceHost: '../hosts/',
+    enlaceJugarRelativo: '../jugar/',
+    enlaceGta6: '../jugar-gta-6/'
   };
+  const destinosRelativos = new Map(enlaces.map(enlace => [enlace.dataset.edit, enlace.getAttribute('href')]));
 
   function validarDestino(valor, clave) {
     if (!valor) return destinosOpcionales.has(clave);
-    if (valor === rutasEntrePaginas[clave]) return true;
+    if (valor === destinosRelativos.get(clave) && [rutasEntrePaginas[clave]].flat().includes(valor)) return true;
     if (!destinosOpcionales.has(clave) && /^#[\w-]+$/.test(valor)) return !!document.getElementById(valor.slice(1));
     if (!/^https?:\/\/[^/\s]/i.test(valor) || /[\s\\\p{Cc}]/u.test(valor)) return false;
     try {

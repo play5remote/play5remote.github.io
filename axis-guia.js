@@ -20,11 +20,89 @@
   panel.append(line, actions);
   let frame, timer, positionFrame, current = -1;
   const obstacles = [...document.querySelectorAll('nav a, main a, main summary, footer a, main button')];
-  const board=document.getElementById('axis-board');
+  const benefits=document.getElementById('axis-board');
+  const devices=document.getElementById('axis-devices');
+  let board=benefits, finished=false;
   const slot=document.getElementById('axis-slot');
   const detail=document.getElementById('axis-detail');
   const money=document.getElementById('axis-money');
-  const cards=[...document.querySelectorAll('#axis-board li, #axis-money')];
+  const cards=[...document.querySelectorAll('#axis-board li, #axis-devices li, #axis-money')];
+  const gta=guide.dataset.role==='gta';
+  let guiding=false, flight=0, hintTimer, historyStack=[];
+  function stopHints(){
+    guiding=false;
+    cancelAnimationFrame(flight);
+    flight=0;
+    clearTimeout(hintTimer);
+    board.classList.remove('guiding','signaling','travel');
+    guide.classList.remove('signaling');
+  }
+  function useBoard(target){
+    finished=false;
+    if(board===target)return;
+    board=target;
+    board.append(strip);
+  }
+  function startGta(target=benefits){
+    const origin=toggle.getBoundingClientRect();
+    clearCard();
+    useBoard(target);
+    const last=target===devices;
+    hide();
+    resetPin();
+    guiding=true;
+    board.classList.add('guiding','travel');
+    detail.style.removeProperty('--tone');
+    detail.hidden=false;
+    const greeting=last?'Ahora dime… ¿desde dónde piensas conquistar Vice City? 😏':'¿Quién dijo que necesitas comprar una PS5 para jugar GTA VI? 😏';
+    const next=last?finishTour:()=>startGta(devices);
+    const buttonText=last?'Finalizar recorrido':'Siguiente';
+    detail.firstElementChild.textContent=greeting;
+    replies.replaceChildren();
+    choice(buttonText,next);
+    if(!reduced.matches)orb.animate([{opacity:1},{opacity:.78},{opacity:1}],{duration:280});
+    const bounds=board.getBoundingClientRect();
+    const startY=scrollY;
+    const margin=bounds.height>innerHeight-100?innerHeight-bounds.height-24:(innerHeight-bounds.height)/2;
+    const distance=clamp(startY+bounds.top-margin,0,document.documentElement.scrollHeight-innerHeight)-startY;
+    const start=performance.now();
+    const destination=slot.getBoundingClientRect();
+    const endX=destination.left+destination.width/2;
+    const endY=destination.top+destination.height/2-distance;
+    function arrive(){
+      cancelAnimationFrame(flight);
+      flight=0;
+      board.classList.remove('travel');
+      previous='dock';
+      answer(greeting,buttonText,next);
+      replies.firstElementChild.focus({preventScroll:true});
+      hintTimer=setTimeout(()=>{
+        if(!guiding || reduced.matches)return;
+        board.classList.add('signaling');
+        guide.classList.add('signaling');
+      },greeting.length*17+180);
+      layout();
+    }
+    function glide(now){
+      const t=reduced.matches?1:clamp((now-start-260)/1500,0,1);
+      const f=t*t*(3-2*t);
+      window.scrollTo({top:startY+distance*f,behavior:'instant'});
+      const size=origin.width+((mobile()?66:112)-origin.width)*f;
+      drawAt(origin.left+(endX-size/2-origin.left)*f,
+        origin.top+(endY-size/2-origin.top)*f,size,'glide');
+      if(t<1)flight=requestAnimationFrame(glide);
+      else arrive();
+    }
+    motion?.cancel();
+    previous='glide';
+    flight=requestAnimationFrame(glide);
+    toggle.focus({preventScroll:true});
+  }
+  if(gta){
+    const interrupt=()=>{if(flight)clearCard()};
+    for(const event of ['wheel','touchstart','pointerdown','keydown'])
+      window.addEventListener(event,interrupt,{passive:true});
+  }
   const strip=slot?.parentElement;
   const home=strip?.nextElementSibling;
   const replies=document.createElement('div');
@@ -38,15 +116,26 @@
   const mobile=()=>innerWidth<=760;
   const mode=name=>{if(orb?.mode!==name)orb?.setMode?.(name)};
   function drawAt(x,y,size,kind){
-    x=clamp(x,10,innerWidth-size-10);y=clamp(y,12,innerHeight-size-12);
-    const transform='translate3d('+x+'px,'+y+'px,0)';
+    const anchored=gta && kind==='dock';
+    const offset=anchored?scrollY:0;
+    x=clamp(x,10,innerWidth-size-10);
+    if(!anchored)y=clamp(y,12,innerHeight-size-12);
+    const transform='translate3d('+x+'px,'+(y+offset)+'px,0)';
     const animate=previous && previous!==kind && !drag && !reduced.matches;
-    const start=animate?getComputedStyle(guide).transform:null;
+    const rect=animate && gta?guide.getBoundingClientRect():null;
+    const start=animate && !gta?getComputedStyle(guide).transform:null;
+    if(gta)guide.style.position=anchored?'absolute':'fixed';
     guide.style.setProperty('--size',size+'px');
     guide.style.transform=transform;
     if(animate){
       motion?.cancel();
-      motion=guide.animate([{transform:start},{transform}],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)'});
+      if(rect){
+        const left=clamp(rect.left,0,innerWidth-rect.width);
+        const top=clamp(rect.top,0,innerHeight-rect.height);
+        const from='translate3d('+left+'px,'+(top+offset)+'px,0)';
+        motion=guide.animate([{transform:from,width:rect.width+'px',height:rect.height+'px'},
+          {transform,width:size+'px',height:size+'px'}],{duration:650,easing:'cubic-bezier(.37,0,.22,1)'});
+      }else motion=guide.animate([{transform:start},{transform}],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)'});
     }
     previous=kind;point={x,y,size};
     if(panel.hidden)return;
@@ -58,8 +147,18 @@
     }
     panel.style.transform='translate('+ (clamp(left,9,innerWidth-w-9)-x)+'px,'+(clamp(top,9,innerHeight-h-9)-y)+'px)';
   }
+  let helpShown=false;
+  function cornerHelp(){
+    if(helpShown)return;
+    helpShown=true;
+    guide.dataset.view='quip';
+    actions.replaceChildren();
+    speak('Aquí sigo si necesitas alguna ayuda');
+    timer=setTimeout(hide,4200);
+  }
   function position(){
     positionFrame=0;
+    if(flight)return;
     if(drag?.moving){drawAt(drag.x,drag.y,drag.size,'drag');return}
     const view=guide.dataset.view||'idle';
     const intro=view==='intro',small=mobile();
@@ -71,15 +170,27 @@
       const expanded=!detail.hidden;
       const diameter=small?(expanded?66:94):(expanded?112:Math.min(160,innerWidth*.15));
       const mid=r.top+r.height/2;
-      const inside=mid>diameter/2+60&&mid<innerHeight-diameter/2-12;
+      // Leave at the edge, but require room before docking again.
+      const inset=diameter/2+(docked?0:Math.min(100,innerHeight*.12));
+      const inside=gta?mid>inset && mid<innerHeight-inset:mid>diameter/2+60&&mid<innerHeight-diameter/2-12;
       if(!inside && (bounds.bottom<60||bounds.top>innerHeight) && selected)clearCard();
       if(inside && intro && autoOffer && scrollY>180){hide();return}
-      if(inside && !pinned && panel.hidden){
-        docked=true;drawAt(r.left+r.width/2-diameter/2,mid-diameter/2,diameter,selected===money?'earn':'dock');return
+      if(inside && !finished && !pinned && panel.hidden){
+        docked=true;drawAt(r.left+r.width/2-diameter/2,mid-diameter/2,diameter,money && selected===money?'earn':'dock');return
+      }
+      if(gta && docked && !inside && panel.hidden && !pinned){
+        finished=true;
+        clearTimeout(hintTimer);
+        guide.classList.remove('signaling');
+        cornerHelp();
       }
       docked=false;
     }
     if(pinned&&(panel.hidden||view==='quip')){drawAt(pinned.x*(innerWidth-size),pinned.y*(innerHeight-size),size,'pin');return}
+    if(gta && (panel.hidden || guide.dataset.view==='quip')){
+      drawAt(cx,innerHeight-size-(small?18:26),size,'corner');
+      return;
+    }
     let y=cy;
     if(panel.hidden){
       const hits=obstacles.map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.right>cx-6&&r.bottom>0&&r.top<innerHeight);
@@ -133,6 +244,7 @@
     b.type='button';b.textContent=label;b.onclick=fn;actions.append(b);
   }
   function step(i){
+    if(gta && i===0){startGta();return}
     remember();current=i;
     guide.dataset.view='tour';
     const idx=steps[i];
@@ -167,11 +279,14 @@
     Evento:'Una conexión estable ayuda a evitar retrasos y cortes durante la partida. Por eso recomendamos conectar tu PS5 mediante cable Ethernet y evitar cargas pesadas mientras juegan.'
   };
   function light(card){
+    if(gta)guide.classList.toggle('violet',!!card && devices?.contains(card) && card.dataset.mode==='Evento');
     cards.forEach(c=>c.classList.toggle('lit',c===card));
-    mode(card?.dataset.mode||'Base')
+    mode(guide.classList.contains('greedy') && card===selected?'Seguridad':card?.dataset.mode||'Base')
   }
   function clearCard(){
     if(!detail)return;
+    if(guiding)stopHints();
+    if(gta){historyStack=[];guide.classList.remove("greedy")}
     cancelAnimationFrame(frame);selected=null;detail.hidden=true;replies.replaceChildren();
     if(strip.previousElementSibling===money)home.before(strip);
     cards.forEach(c=>c.querySelector('button').setAttribute('aria-expanded','false'));
@@ -184,17 +299,110 @@
   function openCard(card){
     if(selected===card){clearCard();return}
     if(!panel.hidden)hide();
+    if(guiding)stopHints();
+    if(gta){historyStack=[];guide.classList.remove("greedy")}
+    if(gta)useBoard(card.closest('.gta'));
     resetPin();selected=card;light(card);
     cards.forEach(c=>c.querySelector('button').setAttribute('aria-expanded',String(c===card)));
     detail.style.setProperty('--tone',getComputedStyle(card).getPropertyValue('--tone'));
     detail.hidden=false;
     if(card===money)money.after(strip);
     else if(strip.previousElementSibling===money)home.before(strip);
+    if(gta){
+      showTopic(['play','devices','test','pc','mobile','ps4'][cards.indexOf(card)]);
+      return;
+    }
     if(card===money){
       answer('Actualmente recibes el 70 % de cada alquiler. Con reservas frecuentes y sesiones largas, podrías generar más de $100 al mes con tu PS5.', '¿Puedes darme un ejemplo?', example);
     }else if(card.dataset.mode==='Evento'){
       answer(explanations.Evento,'¿Cargas pesadas?',()=>answer('Me refiero a subir videos, hacer copias de seguridad en la nube o transmitir en vivo. Estas actividades pueden ocupar gran parte de tu conexión de subida y provocar cortes. Si puedes, déjalas para después de la sesión.'));
     }else answer(explanations[card.dataset.mode])
+  }
+  const topics={
+    pc:['¿Tu computadora no es gamer? ¡No pasa nada! 😎 Nuestra PS5 ejecuta el juego. Tu computadora recibe la imagen y envía tus controles.','specs','pad','app'],
+    specs:['Para PS Remote Play en Windows necesitas Windows 10 de 64 bits o Windows 11, al menos 2 GB de RAM y un procesador compatible. Recomendamos 15 a 20 Mbps estables por cable de red o Wi-Fi de 5 GHz. Si tienes dudas, probamos tu equipo contigo.'],
+    pad:['¡Sí! Puedes usar un control de PS4 o PS5. Si tienes un mando genérico, te ayudamos a comprobar si funciona con Chiaki. 🎮'],
+    app:['Puedes usar PS Remote Play, la aplicación oficial de PlayStation, o Chiaki, una alternativa gratuita de código abierto. Te ayudamos a elegir e instalar la que mejor funcione en tu equipo.'],
+    mobile:['¿Te imaginas llevar Vice City en el bolsillo? 👀 Tu celular o tablet puede ser tu pantalla de juego.','compat','touch','shop'],
+    compat:['Busca PS Remote Play en la tienda de aplicaciones de tu dispositivo. Si puedes instalarla, el siguiente paso es probar tu conexión por Wi-Fi de 5 GHz.'],
+    touch:['¡Claro! Puedes usar los controles táctiles de la pantalla. Aunque, entre nosotros… para recorrer Vice City te recomiendo un mando. 😏'],
+    shop:['En Play5Remote vendemos mandos. Cuéntanos qué celular o tablet tienes y te ayudamos a elegir un modelo compatible entre los disponibles.','telegram'],
+    ps4:['¿Quién dijo que tu PS4 ya estaba obsoleta? 😏 Con Uso a distancia puedes conectarte a nuestra PS5 y jugar desde tu consola.','modify','plus','dual'],
+    modify:['¡Para nada! Tu PS4 ya cuenta con PS5 Remote Play. Mantén la consola actualizada y te ayudamos a conectarte.'],
+    plus:['Puedes usar el Uso a distancia sin PlayStation Plus. Algunos modos multijugador online sí lo requieren. Consulta la disponibilidad con nuestro equipo.'],
+    dual:['¡Por supuesto! Puedes usar tu DualShock 4 para jugar a distancia en nuestra PS5. Todavía le queda mucha vida a esa PS4. 😏'],
+
+    play:['Imagina recorrer Vice City desde tu sofá. 🌴 Juegas en una PS5 real con tu propio perfil y retomas tu partida donde la dejaste. ¿Y si invitas a tus amigos? También ganas recompensas.', 'rewards','invite'],
+    rewards:['Tú ganas 1 hora gratis con el primer alquiler de cada amigo. Tu amigo gana otra al completar 5 horas de alquiler. Y durante sus primeros 90 días también puedes ganar dinero.','cash','invite'],
+    cash:['¡Ahhh, veo que hablamos el mismo idioma! 🤑 Ganas el 7 % del ingreso neto de las sesiones de pago válidas de cada invitado durante los 90 días desde su registro.','withdraw','bonus','invite'],
+    withdraw:['Cada comisión queda disponible tras 7 días. Cuando tengas $50 disponibles, puedes solicitar el retiro en Telegram.','telegram'],
+    bonus:['Si conviertes $10 de comisiones disponibles en saldo de juego, recibes $12 para jugar. ¡Ese 20 % extra va por nuestra cuenta! 🎮','telegram'],
+    invite:['En Telegram, abre «💸 Gana Dinero (Referidos)» y elige «🎮 Referir un Jugador». Comparte tu enlace personal para que tus amigos se registren contigo.','telegram','rewards'],
+    devices:['El juego corre en la PS5. Tu dispositivo recibe la imagen y envía los controles mediante Uso a distancia.'],
+    test:['Primero prueba tu internet en Telegram. Después puedes hacer una prueba de $0,50 con ayuda de nuestro equipo.','telegram']
+  };
+  const labels={
+    specs:'¿Qué requisitos debe tener mi PC?',pad:'¿Necesito un mando?',app:'¿Qué programa debo instalar?',
+    compat:'¿Mi celular es compatible?',touch:'¿Puedo jugar sin mando?',shop:'¿Dónde consigo un mando?',
+    modify:'¿Necesito modificar mi PS4?',plus:'¿Necesito PlayStation Plus?',dual:'¿Puedo utilizar mi control de PS4?',
+    rewards:'🎁 ¿Qué recompensas puedo ganar?',invite:'🔗 ¿Cómo invito a mis amigos?',cash:'💸 ¿Cómo puedo ganar dinero?',withdraw:'💵 ¿Cómo retiro mis ganancias?',bonus:'🎮 ¿Cómo funciona el 20 % adicional?'};
+  function choice(label,fn){
+    const btn=document.createElement('button');
+    btn.type='button';btn.textContent=label;btn.onclick=fn;replies.append(btn);
+    return btn;
+  }
+  function telegramLink(label){
+    const link=document.createElement('a');
+    link.href=document.querySelector('[data-edit="enlaceTelegram"]').href;
+    link.target='_blank';link.rel='noopener noreferrer';link.textContent=label;
+    replies.append(link);
+    return link;
+  }
+  function finishTour(){
+    clearCard();
+    guiding=true;
+    board.classList.add('guiding');
+    detail.hidden=false;
+    detail.style.removeProperty('--tone');
+    answer('¡Ya conoces lo esencial! 🎮 Ahora solo queda comprobar tu conexión y preparar todo para tu primera partida. ¿Nos vemos en Vice City? 😏');
+    const link=telegramLink('🚀 Probar mi internet en Telegram');
+    choice('Prefiero seguir explorando',()=>{
+      clearCard();
+      finished=true;
+      docked=false;
+      helpShown=false;
+      cornerHelp();
+    });
+    if(!reduced.matches)orb.animate([{translate:'0'},{translate:'0 -8px'},{translate:'0'}],{duration:650});
+    link.focus({preventScroll:true});
+    strip.scrollIntoView({block:'nearest',behavior:reduced.matches?'instant':'smooth'});
+  }
+  function showTopic(key){
+    const [text,...options]=topics[key];
+    const cash=key==='cash';
+    guide.classList.toggle('greedy',cash);
+    mode(cash?'Seguridad':selected.dataset.mode);
+    orb?.setState?.('Reposo');
+    detail.style.setProperty('--tone',cash?'#ffd575':getComputedStyle(selected).getPropertyValue('--tone'));
+    const fromReply=replies.contains(document.activeElement);
+    answer(text);
+    for(const id of options){
+      if(id==='telegram'){
+        telegramLink(key==='shop'?'🛒 Consultar mandos en Telegram':'🚀 Abrir Telegram');
+      }else choice(labels[id],()=>{historyStack.push(key);showTopic(id)});
+    }
+    const last=board===devices;
+    choice(last?'Finalizar recorrido':'Ver dispositivos →',last?finishTour:()=>startGta(devices));
+    const row=document.createElement('div');
+    row.className='gta-nav';
+    row.append(choice('↩ Volver',()=>historyStack.length?showTopic(historyStack.pop()):detail.lastElementChild.click()),
+      choice('Siguiente tarjeta →',()=>openCard(cards[(last?3:0)+(cards.indexOf(selected)+1)%3])),
+      choice('✕ Cerrar',()=>detail.lastElementChild.click()));
+    replies.append(row);
+    if(fromReply)replies.firstElementChild.focus({preventScroll:true});
+    const rect=detail.getBoundingClientRect();
+    if(rect.bottom>innerHeight-16 || rect.top<12)
+      strip.scrollIntoView({behavior:fromReply || reduced.matches?'instant':'smooth',block:'nearest'});
   }
   function example(){
     answer('¡Claro! Si reservan tu PS5 5 horas al día con el paquete de $5, recibes $3,50 diarios. En 30 días serían $105. Tus ganancias dependen de las reservas y las tarifas vigentes.', '¿Cómo puedo saber más?',support)
@@ -215,14 +423,14 @@
       link.href=contact.href;link.target='_blank';link.rel='noopener noreferrer';
       link.textContent='WhatsApp';replies.append(link)
     }
-    if(followup)(replies.firstElementChild||detail.lastElementChild).focus({preventScroll:true});
+    if(followup && !gta)(replies.firstElementChild||detail.lastElementChild).focus({preventScroll:true});
     cancelAnimationFrame(frame);
     body.textContent=text;body.style.minHeight='';body.style.minHeight=body.offsetHeight+'px';
     body.setAttribute('aria-label',text);
     const rect=detail.getBoundingClientRect();
-    if(rect.bottom>innerHeight-25||rect.top<80)detail.scrollIntoView({behavior:'instant',block:'center'});
+    if(!gta && (rect.bottom>innerHeight-25||rect.top<80))detail.scrollIntoView({behavior:'instant',block:'center'});
     layout();
-    if(reduced.matches)return;
+    if(reduced.matches || (gta && !guiding))return;
     orb?.setState?.('Hablando');
     const start=performance.now();
     body.textContent='';
@@ -242,7 +450,7 @@
   }
   if(detail){
     detail.lastElementChild.onclick=()=>{const origin=selected;clearCard();origin?.querySelector('button').focus({preventScroll:true})};
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)clearCard()});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(selected||guiding))clearCard()});
   }
   const reactions={
    grab:['¿Ah? ¿A dónde me llevas?','¡Ey! ¿Nos mudamos?'],
@@ -280,7 +488,7 @@
     if(!d.moving){
       if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<7)return;
       d.moving=true;motion?.cancel();guide.dataset.drag='';
-      if(selected)clearCard();
+      if(selected||guiding)clearCard();
       if(!panel.hidden)hide();
       count=now-lastDrop<8000?count+1:1;
       quip(count>=3?'repeat':'grab')
@@ -319,7 +527,7 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture'])toggle.addEventListener(event,release);
   toggle.onclick=e=>{
     if(e.detail&&performance.now()<ignoreUntil)return;
-    if(selected)clearCard();
+    if(selected||guiding)clearCard();
     if(guide.dataset.view==='quip')hide();
     if(panel.hidden)offer();else hide()
   };

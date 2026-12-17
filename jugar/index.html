@@ -419,6 +419,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{
 header{border-bottom: var(--borde-seccion-ancho) var(--borde-estilo) var(--border)}
 nav{display:var(--navegacion-display);justify-content:var(--navegacion-justify-content);align-items:var(--navegacion-align-items);gap:var(--navegacion-gap);padding:var(--navegacion-padding)}
 footer{border-top:var(--borde-seccion-ancho) var(--borde-estilo) var(--border);color:var(--muted);font-size:var(--pie-font-size)}
+footer .redes-sociales{display:flex;gap:10px}
+footer .red-social{display:grid;place-items:center;width:44px;height:44px;border:1px solid #779bd466;border-radius:50%;color:inherit}
+footer .red-social svg{width:22px;height:22px;fill:currentColor}
+footer .red-social:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor}
 footer .wrap{display:var(--navegacion-display);justify-content:var(--navegacion-justify-content);align-items:var(--navegacion-align-items);flex-wrap:wrap;gap:var(--pie-gap);padding:var(--pie-padding)}
 .brand{font-weight:var(--marca-font-weight);letter-spacing:var(--marca-letter-spacing);text-decoration:var(--marca-text-decoration);font-size:var(--marca-font-size)}
 .brand span:not(.marca-texto){color:var(--accent)}
@@ -753,12 +757,20 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
   <footer>
     <div class="wrap">
       <span data-edit="pie">Play5Remote es un servicio independiente, sin afiliación con Sony ni PlayStation.</span>
-      <a class="red-social" href="https://x.com/Play5Remote" target="_blank" rel="noopener noreferrer" aria-labelledby="red-x" data-edit="enlaceX" data-edit-attr="href">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <title id="red-x" data-edit="accesibilidadX" data-edit-aux>X</title>
-          <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l7.3-8.4L2 2h6.5l4.4 6.7L18.9 2Zm-1.1 18h1.7L7.6 3.9H5.8L17.8 20Z"/>
-        </svg>
-      </a>
+      <div class="redes-sociales">
+        <a class="red-social" target="_blank" rel="noopener noreferrer" aria-labelledby="red-instagram" data-edit="enlaceInstagram" data-edit-attr="href" href="https://www.instagram.com/play5remote/?hl=es">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <title id="red-instagram" data-edit="accesibilidadInstagram" data-edit-aux>Instagram</title>
+            <path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/><circle cx="17.5" cy="6.5" r="1.25"/>
+          </svg>
+        </a>
+        <a class="red-social" href="https://x.com/Play5Remote" target="_blank" rel="noopener noreferrer" aria-labelledby="red-x" data-edit="enlaceX" data-edit-attr="href">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <title id="red-x" data-edit="accesibilidadX" data-edit-aux>X</title>
+            <path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.6 5.5 22H2.4l7.3-8.4L2 2h6.5l4.4 6.7L18.9 2Zm-1.1 18h1.7L7.6 3.9H5.8L17.8 20Z"/>
+          </svg>
+        </a>
+      </div>
     </div>
   </footer>
 <aside class="ajustes" id="ajustes-luces" aria-labelledby="titulo-ajustes" hidden>
@@ -936,6 +948,9 @@ const SITE_CONTENT = {
   "marcaNumero": "5",
   "marcaFin": "Remote",
   "modoJugar": "Jugar",
+  "enlaceInstagram": "https://www.instagram.com/play5remote/?hl=es",
+  "enlaceInstagramEtiqueta": "Instagram · destino",
+  "accesibilidadInstagram": "Instagram",
   "enlaceX": "https://x.com/Play5Remote",
   "enlaceXEtiqueta": "X · destino",
   "accesibilidadX": "X",
@@ -1303,5 +1318,6 @@ const SITE_CONTENT = {
 };
 </script>
 <script src="../ajustes.js"></script>
+<script defer src="../metricas.js" data-pagina="jugar"></script>
 </body>
 </html>

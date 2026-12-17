@@ -43,28 +43,28 @@ footer a[aria-labelledby="red-x"] svg{width:21px;height:21px;fill:currentColor}
 /* Estación de Axis en la página de anfitriones */
 #como-funciona{scroll-margin-top:84px;padding-block:clamp(28px,5vw,60px)}
 #como-funciona h2{margin:0 0 14px;font-size:clamp(23px,2.25vw,32px)}
-#axis-board{position:relative;--lane:clamp(146px,17vw,220px)}
-#axis-board .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lane);margin:0}
-#axis-board li{display:grid;align-content:center;grid-template-columns:26px 1fr;gap:7px 10px;padding:18px 20px;cursor:pointer;transition:box-shadow .22s,background .22s}
-#axis-board li[data-mode=Base]{--tone:#54bdff}
-#axis-board li[data-mode=Asistencia]{--tone:#46edc2}
-#axis-board li[data-mode=Seguridad]{--tone:#ffb24d}
-#axis-board li[data-mode=Evento]{--tone:#ff74b9}
-#axis-board li:is(.lit,:focus-within){box-shadow:0 0 0 1px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 28%, transparent)}
-#axis-board li.lit::before{background:var(--tone)}
-#axis-board li svg{align-self:center;stroke:var(--tone);width:24px;height:24px}
-#axis-board h3{margin:0;font-size:clamp(17px,1.5vw,21px);line-height:1.22;align-self:center}
-#axis-board button,#host-start{cursor:pointer;font:inherit}
-#axis-board h3 button{border:none;background:none;padding:0;text-align:left;color:inherit}
-#axis-board h3 button::after{content:"";position:absolute;inset:0;z-index:2}
-#axis-board p{grid-column:1/-1;font-size:16px;line-height:1.42;margin:0}
+:is(#axis-board,#axis-devices){position:relative;--lane:clamp(146px,17vw,220px)}
+:is(#axis-board,#axis-devices) .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--lane);margin:0}
+:is(#axis-board,#axis-devices) li{display:grid;align-content:center;grid-template-columns:26px 1fr;gap:7px 10px;padding:18px 20px;cursor:pointer;transition:box-shadow .22s,background .22s}
+:is(#axis-board,#axis-devices) li[data-mode=Base]{--tone:#54bdff}
+:is(#axis-board,#axis-devices) li[data-mode=Asistencia]{--tone:#46edc2}
+:is(#axis-board,#axis-devices) li[data-mode=Seguridad]{--tone:#ffb24d}
+:is(#axis-board,#axis-devices) li[data-mode=Evento]{--tone:#ff74b9}
+:is(#axis-board,#axis-devices) li:is(.lit,:focus-within){box-shadow:0 0 0 1px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 28%, transparent)}
+:is(#axis-board,#axis-devices) li.lit::before{background:var(--tone)}
+:is(#axis-board,#axis-devices) li svg{align-self:center;stroke:var(--tone);width:24px;height:24px}
+:is(#axis-board,#axis-devices) h3{margin:0;font-size:clamp(17px,1.5vw,21px);line-height:1.22;align-self:center}
+:is(#axis-board,#axis-devices) button,#host-start{cursor:pointer;font:inherit}
+:is(#axis-board,#axis-devices) h3 button{border:none;background:none;padding:0;text-align:left;color:inherit}
+:is(#axis-board,#axis-devices) h3 button::after{content:"";position:absolute;inset:0;z-index:2}
+:is(#axis-board,#axis-devices) p{grid-column:1/-1;font-size:16px;line-height:1.42;margin:0}
 #axis-strip{display:flex;align-items:center;justify-content:center;gap:14px;height:26px}
 #axis-slot{width:0;height:0;flex-shrink:0}
 #axis-strip:has(#axis-detail:not([hidden])){height:auto;min-height:144px;padding:15px 0}
 #axis-strip:has(#axis-detail:not([hidden])) #axis-slot{width:120px}
 #axis-detail:not([hidden]){position:relative;max-width:560px;flex:1 1 auto;border:1px solid var(--tone,#5ccaff);background:#0a192e;padding:16px 38px 16px 18px;border-radius:18px;font:500 16px/1.45 system-ui;color:#e5f3ff;overflow-wrap:anywhere}
 #axis-detail::before{content:'AXIS';color:var(--tone);display:block;font:700 11px system-ui;letter-spacing:3px;margin-bottom:5px}
-#axis-board #axis-detail>button{position:absolute;top:0;right:0;width:40px;height:40px;color:white;background:none;border:0;font-size:22px}
+:is(#axis-board,#axis-devices) #axis-detail>button{position:absolute;top:0;right:0;width:40px;height:40px;color:white;background:none;border:0;font-size:22px}
 #host-start{font-weight:700;cursor:pointer}
 #como-funciona .host-contact{margin:22px auto 0;text-align:center;justify-items:center}
 #axis-actions a{display:inline-flex;min-height:42px;align-items:center;text-decoration:none;border-radius:25px;padding:8px 14px;font:bold 14px system-ui;color:#051429;background:#49e3a0}
@@ -83,11 +83,11 @@ footer a[aria-labelledby="red-x"] svg{width:21px;height:21px;fill:currentColor}
 #axis-guia[data-view=quip] #axis-pista{width:min(225px,65vw);font-size:14px;padding:13px 31px 13px 13px;pointer-events:none}
 #axis-guia[data-view=quip] #axis-cerrar{display:none}
 @media(max-width:760px){
- #axis-board{--lane:10px}
- #axis-board li{display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start;gap:8px;padding:13px 11px}
- #axis-board h3{font-size:16px;width:100%}
- #axis-board li svg{align-self:flex-start;width:21px;height:21px}
- #axis-board p{font-size:14px;line-height:1.35}
+ :is(#axis-board,#axis-devices){--lane:10px}
+ :is(#axis-board,#axis-devices) li{display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start;gap:8px;padding:13px 11px}
+ :is(#axis-board,#axis-devices) h3{font-size:16px;width:100%}
+ :is(#axis-board,#axis-devices) li svg{align-self:flex-start;width:21px;height:21px}
+ :is(#axis-board,#axis-devices) p{font-size:14px;line-height:1.35}
  #axis-strip{height:116px;gap:6px}
  #axis-strip:has(#axis-detail:not([hidden])) #axis-slot{width:72px}
  #axis-detail:not([hidden]){padding:12px;font-size:14px}
@@ -100,9 +100,9 @@ footer a[aria-labelledby="red-x"] svg{width:21px;height:21px;fill:currentColor}
 #axis-money>button span{border:2px solid;border-radius:50%;width:26px;line-height:22px;font-weight:500}
 #axis-money.lit>button{box-shadow:0 0 22px #efa94335;border-color:var(--tone)}
 #axis-money>button[aria-expanded=true] svg{transform:rotate(180deg)}
-#axis-board:has(#axis-money + #axis-strip) ol.grid{margin-bottom:26px}
+:is(#axis-board,#axis-devices):has(#axis-money + #axis-strip) ol.grid{margin-bottom:26px}
 #axis-replies:not(:empty){display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#axis-board #axis-replies button,#axis-replies a{display:inline-flex;align-items:center;padding:9px 13px;min-height:42px;color:var(--tone);font:700 14px/1.25 system-ui;border:1px solid var(--tone);border-radius:18px;background:#152238;text-decoration:none}
+:is(#axis-board,#axis-devices) #axis-replies button,#axis-replies a{display:inline-flex;align-items:center;padding:9px 13px;min-height:42px;color:var(--tone);font:700 14px/1.25 system-ui;border:1px solid var(--tone);border-radius:18px;background:#152238;text-decoration:none}
 #axis-replies a{color:#07182b;background:#50dda4;border:none}
 #axis-replies a+a{background:#77ceff}
 #axis-replies :is(button,a):hover{filter:brightness(1.2)}

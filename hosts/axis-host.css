@@ -115,3 +115,20 @@ footer a[aria-labelledby="red-x"] svg{width:21px;height:21px;fill:currentColor}
  #axis-money>button{padding:14px 10px}
  #axis-replies a{padding:8px;font-size:13px}
 }
+
+/* Invitación táctil de Axis para Host */
+@media (max-width:760px){
+ #axis-guia[data-view=peek] #axis-pista:not([hidden]){width:min(272px,calc(100vw - 92px));border-radius:19px;line-height:1.35}
+ #axis-guia[data-view=peek] #axis-line{white-space:pre-line;text-wrap:balance}
+ #axis-guia[data-view=peek] #axis-cerrar{height:40px;top:50%;transform:translateY(-50%)}
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+ #axis-guia[data-view=peek]:not([data-drag]) #axis-abrir{animation:host-bounce .42s ease-in-out 2;overflow:visible}
+ #axis-guia[data-view=peek] #axis-abrir::before,
+ #axis-guia[data-view=peek] #axis-abrir::after{content:"";position:absolute;pointer-events:none;opacity:0}
+ #axis-guia[data-view=peek] #axis-abrir::before{inset:1px;border-radius:50%;border:2px solid #71ecff;box-shadow:0 0 10px #36cfff,inset 0 0 10px #36cfff;animation:host-pulse 5s ease-out .85s infinite}
+ #axis-guia[data-view=peek] #axis-abrir::after{z-index:2;width:30px;height:32px;right:0;bottom:-5px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 34'%3E%3Cpath d='M11 30L2 18Q1 14 5 14L10 18V4a3 3 0 0 1 6 0v8q3-3 5 1 4-2 5 2 5-1 4 5l-3 10Q19 34 11 30Z' fill='white' stroke='%23093559' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E");animation:host-tap 1.6s ease-in-out .82s 1 both}
+}
+@keyframes host-bounce{0%,100%{transform:translateY(0)}45%{transform:translateY(-8px)}}
+@keyframes host-pulse{0%{opacity:0;transform:scale(.25)}4%{opacity:.95}21%,100%{opacity:0;transform:scale(1.36)}}
+@keyframes host-tap{0%,100%{opacity:0;transform:translate(4px,6px) rotate(-23deg)}15%,49%,83%{opacity:1;transform:translate(1px,1px) rotate(-23deg)}32%,66%{opacity:1;transform:translate(-4px,-6px) rotate(-23deg) scale(.88)}}

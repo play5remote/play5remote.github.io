@@ -42,6 +42,7 @@
   const clamp=(x,min,max)=>Math.max(min,Math.min(x,max));
   const mobile=()=>innerWidth<=760;
   const mode=name=>{if(orb?.mode!==name)orb?.setMode?.(name)};
+  let journey=null, hint=false;
   function drawAt(x,y,size,kind){
     x=clamp(x,10,innerWidth-size-10);y=clamp(y,12,innerHeight-size-12);
     const transform='translate3d('+x+'px,'+y+'px,0)';
@@ -51,7 +52,16 @@
     guide.style.transform=transform;
     if(animate){
       motion?.cancel();
-      motion=guide.animate([{transform:start},{transform}],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)'});
+      if(journey?.landing){
+        const from=journey.from;
+        const dx=from.left+from.width/2-x-size/2,dy=from.top+from.height/2-y-size/2;
+        const arc=Math.min(54,Math.hypot(dx,dy)*.16);
+        const path=Array.from({length:21},(_,i)=>{
+          const t=i/20, bend=4*t*(1-t)*arc;
+          return {transform:`translate3d(${x+dx*(1-t)-bend}px,${y+dy*(1-t)+bend}px,0) scale(${1+(from.width/size-1)*(1-t)})`};
+        });
+        motion=guide.animate(path,{duration:430,easing:'cubic-bezier(.35,0,.2,1)'});
+      }else motion=guide.animate([{transform:start},{transform}],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)'});
     }
     previous=kind;point={x,y,size};
     if(!guide.hasAttribute('data-ready'))guide.dataset.ready='';
@@ -66,6 +76,7 @@
   }
   function position(){
     positionFrame=0;
+    if(journey&&!journey.landing)return;
     if(drag?.moving){drawAt(drag.x,drag.y,drag.size,'drag');return}
     const view=guide.dataset.view||'idle';
     const intro=view==='intro',peek=view==='peek',small=mobile();
@@ -80,7 +91,7 @@
       const diameter=small?(expanded?(innerWidth<=420?54:66):94):(expanded?112:Math.min(160,innerWidth*.15));
       const mid=r.top+r.height/2;
       const inside=mid>diameter/2+60&&mid<innerHeight-diameter/2-12;
-      if(!inside && (bounds.bottom<60||bounds.top>innerHeight) && selected)clearCard();
+      if(!inside && (bounds.bottom<60||bounds.top>innerHeight) && (selected||hint))clearCard();
       if(!dockOnExpand && inside && intro && autoOffer && scrollY>180){hide();return}
       if(inside && !pinned && panel.hidden && (!dockOnExpand || expanded)){
         docked=true;drawAt(r.left+r.width/2-diameter/2,mid-diameter/2,diameter,selected===money?'earn':'dock');return
@@ -143,12 +154,76 @@
     const b=document.createElement('button');
     b.type='button';b.textContent=label;b.onclick=fn;actions.append(b);
   }
+  function interrupt(){
+    if(!journey)return;
+    journey=null;
+    window.scrollTo({top:scrollY,behavior:'instant'});
+    motion?.cancel();
+    if(hint)clearCard();
+    layout();
+  }
+  async function travel(target,arrive,prepare){
+    if(journey)return;
+    const trip=journey={from:guide.getBoundingClientRect()};
+    motion?.cancel();
+    guide.style.transform=`translate3d(${trip.from.left}px,${trip.from.top}px,0)`;
+    cancelAnimationFrame(frame);
+    if(!reduced.matches&&!panel.hidden){
+      motion=panel.animate([{opacity:1},{opacity:0,scale:'.88'}],{duration:130,easing:'ease-in'});
+      await motion.finished.catch(()=>{});
+      if(journey!==trip)return;
+    }
+    hide();
+    prepare?.();
+    target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+    if(!reduced.matches){
+      let last=scrollY,stable=0;
+      const begin=performance.now();
+      while(stable<4 && performance.now()-begin<2000){
+        await new Promise(requestAnimationFrame);
+        if(journey!==trip)return;
+        stable=last===scrollY && performance.now()-begin>100?stable+1:0;
+        last=scrollY;
+      }
+    }
+    cancelAnimationFrame(positionFrame);
+    trip.landing=true;
+    previous='depart';
+    position();
+    trip.landing=false;
+    if(motion&&!reduced.matches)await motion.finished.catch(()=>{});
+    if(journey!==trip)return;
+    journey=null;
+    arrive();
+    layout();
+  }
+  function showBoard(){
+    const text=tips[1].textContent.trim();
+    travel(strip,()=>{
+      detail.style.visibility='';
+      answer(text);
+      detail.lastElementChild.focus({preventScroll:true});
+    },()=>{
+      resetPin();
+      hint=true;
+      detail.style.visibility='hidden';
+      detail.style.removeProperty('--tone');
+      const body=detail.firstElementChild;
+      body.style.minHeight='';
+      body.removeAttribute('aria-label');
+      body.textContent=text;
+      detail.hidden=false;
+    });
+  }
   function step(i){
+    if(host)return travel(sections[steps[i]],()=>showStep(i));
+    sections[steps[i]].scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+    showStep(i);
+  }
+  function showStep(i){
     remember();current=i;
     guide.dataset.view='tour';
     const idx=steps[i];
-    const section=sections[idx];
-    section.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
     actions.replaceChildren();
     const last=i===steps.length-1;
     button(last?'Terminar':'Siguiente',last?hide:()=>step(i+1));
@@ -175,6 +250,7 @@
       guide.dataset.view='intro';
       if(config.ctaLabel && board){
         button(config.ctaLabel,()=>{
+          if(host&&slot&&detail&&tips[1])return showBoard();
           hide();
           board.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
         });
@@ -199,6 +275,7 @@
   }
   function clearCard(){
     if(!detail)return;
+    hint=false;detail.style.visibility='';
     cancelAnimationFrame(frame);selected=null;detail.hidden=true;replies.replaceChildren();
     if(money && strip.previousElementSibling===money)home.before(strip);
     cards.forEach(c=>c.querySelector('button').setAttribute('aria-expanded','false'));
@@ -209,6 +286,7 @@
     try{sessionStorage.removeItem(positionKey)}catch{}
   }
   function openCard(card){
+    hint=false;
     if(selected===card){clearCard();return}
     if(!panel.hidden)hide();
     resetPin();selected=card;light(card);
@@ -290,8 +368,8 @@
     card.onclick=e=>{if(!e.target.isContentEditable)openCard(card)}
   }
   if(detail){
-    detail.lastElementChild.onclick=()=>{const origin=selected;clearCard();origin?.querySelector('button').focus({preventScroll:true})};
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)clearCard()});
+    detail.lastElementChild.onclick=()=>{const origin=selected;clearCard();(origin?.querySelector('button')||toggle).focus({preventScroll:true})};
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(selected||hint))clearCard()});
   }
   const reactions={
    grab:['¿Ah? ¿A dónde me llevas?','¡Ey! ¿Nos mudamos?'],
@@ -329,7 +407,7 @@
     if(!d.moving){
       if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<7)return;
       d.moving=true;motion?.cancel();guide.dataset.drag='';
-      if(selected)clearCard();
+      if(selected||hint)clearCard();
       if(!panel.hidden)hide();
       count=now-lastDrop<8000?count+1:1;
       quip(count>=3?'repeat':'grab')
@@ -368,7 +446,7 @@
   for(const event of ['pointerup','pointercancel','lostpointercapture'])toggle.addEventListener(event,release);
   toggle.onclick=e=>{
     if(e.detail&&performance.now()<ignoreUntil)return;
-    if(selected)clearCard();
+    if(selected||hint)clearCard();
     if(guide.dataset.view==='peek'){offer(false);return}
     if(guide.dataset.view==='quip')hide();
     if(panel.hidden)offer();else hide()
@@ -378,6 +456,9 @@
   });
   toggle.ondblclick=()=>{resetPin();hide()};
 
+  for(const event of ['pointerdown','wheel','keydown']){
+    window.addEventListener(event,interrupt,{capture:true,passive:true});
+  }
   close.onclick=hide;
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)hide()});
   window.addEventListener('resize',layout);

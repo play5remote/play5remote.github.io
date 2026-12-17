@@ -805,7 +805,7 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
   color: var(--text);
 }
 .modos a[href]:hover { color: var(--foco); }
-</style><link rel="stylesheet" href="../axis-guia.css">
+</style><link rel="stylesheet" href="./axis-host.css">
 </head>
 <body id="inicio"><div class="fondo-malla" aria-hidden="true"></div><header><nav class="wrap" aria-label="Principal" data-edit="accesibilidadNavegacion" data-edit-attr="aria-label"><a class="brand" href="../" data-edit="enlaceInicio" data-edit-attr="href"><span class="marca-texto" data-edit="marcaInicio">Play</span><span data-edit="marcaNumero">5</span><span class="marca-texto" data-edit="marcaFin">Remote</span></a><div class="modos"><a href="../jugar-gta-6/" data-edit="enlaceJugar" data-edit-attr="href"><span data-edit="modoJugar">Jugar</span></a><span aria-current="page"><span data-edit="modoHost">Host</span></span></div></nav></header>
 <main class="wrap"><section class="hero" aria-labelledby="titulo"><div><p class="eyebrow" data-edit="programa">Programa de Hosts</p><h1 id="titulo" data-edit="titulo">Alquila tu PS5 en las horas que no la usas.</h1><p class="intro" data-edit="introduccion">Como host de Play5Remote, ganas dinero cada vez que alguien alquila tu PS5 para jugar a distancia. Tu consola se queda contigo y tú eliges los horarios.</p><a class="cta" href="#como-funciona">Cómo funciona</a><p class="hint" data-edit="contactoPendiente"></p></div><div class="hero-visual"><img class="hero-art" width="1536" height="1024" alt="PS5 y mando DualSense sobre una plataforma flotante con luz de neón azul" data-edit="accesibilidadImagen" data-edit-attr="alt" src="../assets/ps5-neon.webp"></div></section>
@@ -828,7 +828,14 @@ body:has(#editar-textos[aria-pressed="true"]) { padding-bottom: var(--panel-altu
   </div>
 </div>
 <script src="../orbe.js" defer></script>
-<script src="../axis-guia.js" defer></script>
+<script type="application/json" id="axis-config">
+{
+  "greeting": "¡Bienvenido, Sir Host! 👋\n\nAquí encontrarás todo lo que necesitas para empezar a ganar dinero con tu PS5. Si tienes alguna duda, toca la tarjeta que te interese y yo me encargo de explicártelo.",
+  "mobilePeek": "¡Hola, Sir Host! 👋",
+  "ctaLabel": "Ver información"
+}
+</script>
+<script src="./axis-host.js" defer></script>
 
 <footer>
   <div class="wrap">

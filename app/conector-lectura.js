@@ -1,11 +1,11 @@
-// Conector compartido de solo lectura para play5remote.github.io/app/ (Host y Jugador).
+// Conector compartido para play5remote.github.io/app/ (Host y Jugador — Etapas A y B).
 // Seguridad:
 // - El endpoint se lee EXCLUSIVAMENTE de window.PLAY5_APP_CONFIG (config-lectura.js del mismo origen)
 //   o de <meta name="play5-endpoint">. JAMÁS se acepta ?endpoint= en la URL para evitar envío de initData
 //   firmado a servidores de terceros.
 // - Envía Telegram.WebApp.initData al Web App GAS (?panel=<role>&detalle=1) sin cookies ni referrer.
 // - NUNCA sustituye errores de lectura por saldos cero ni cae a datos simulados.
-// - Modo estrictamente de solo lectura (escrituras bloqueadas hasta Fase 3).
+// - Soporta lecturas progresivas (Etapa A) y escrituras de incorporación sobre la copia (Etapa B).
 (function () {
   'use strict';
 
@@ -13,7 +13,7 @@
   var ENDPOINT_RX = /^[A-Za-z0-9_-]{20,120}$/;
 
   var ERROR_TEXTS = {
-    ACCESO_DENEGADO: 'No pudimos verificar tu acceso en Telegram. Abre la Mini App directamente desde el bot oficial @PlayRemote_bot.',
+    ACCESO_DENEGADO: 'No pudimos verificar tu acceso en Telegram. Abre la Mini App directamente desde el bot oficial @PlayRemote_bot (piloto privado).',
     REVISION_NECESARIA: 'Los datos de tu cuenta requieren revisión antes de mostrarse. Contacta a soporte.',
     REVISAR_LIBRO: 'El libro contable está en revisión y bloqueamos temporalmente la lectura para evitar mostrar saldos incorrectos.',
     REVISAR_PAGOS: 'Detectamos una revisión pendiente en el historial de pagos. Contacta a soporte.',
@@ -22,7 +22,29 @@
     SIN_INITDATA: 'Esta Mini App solo funciona abierta desde Telegram con sesión verificada.',
     SIN_ENDPOINT: 'Falta configurar el ID del despliegue de prueba en /app/config-lectura.js.',
     RED: 'No pudimos conectar con el servidor de Play5Remote. Verifica tu conexión e intenta de nuevo.',
-    ERROR_LECTURA: 'No pudimos leer tus datos reales en este momento. No mostramos saldos aproximados por seguridad.'
+    ERROR_LECTURA: 'No pudimos leer tus datos reales en este momento. No mostramos saldos aproximados por seguridad.',
+    ERROR_ESCRITURA: 'No pudimos guardar los cambios en la copia de pruebas. Intenta de nuevo.',
+    DATOS_INVALIDOS: 'Revisa los campos obligatorios antes de continuar.',
+    USUARIO_SUSPENDIDO: 'Tu cuenta se encuentra pausada o suspendida. Contacta a soporte.',
+    CONSOLA_NO_DISPONIBLE: 'La PS5 seleccionada no está disponible en este momento.',
+    JUEGO_INVALIDO: 'El juego elegido no figura en el catálogo de esa PS5.',
+    YA_VINCULADA: 'Ya tienes una cuenta vinculada en esta PS5.',
+    PRUEBA_YA_ACTIVA: 'Ya tienes una solicitud de prueba en curso para esta PS5.',
+    HORARIO_INVALIDO: 'Revisa el formato de las franjas horarias.',
+    METODO_INVALIDO: 'Solo se admiten Binance Pay y Pago Móvil.',
+    LIMITE_POSTULACIONES: 'Alcanzaste el límite de postulaciones pendientes simultáneas.',
+    POSTULACION_NO_ENCONTRADA: 'No encontramos esa postulación en tu cuenta.',
+    POSTULACION_BLOQUEADA: 'Esta postulación ya no admite edición porque fue resuelta.',
+    ACCION_INVALIDA: 'Esta operación no está habilitada en esta etapa.',
+    ONBOARDING_DESHABILITADO: 'El registro y envío de formularios aún no está activado en esta copia (requiere PANEL_ONBOARDING_V24 = 1).'
+  };
+
+  var sessionState = {
+    role: '',
+    endpoint: '',
+    initData: '',
+    tg: null,
+    onData: null
   };
 
   function isDesignPreview() {
@@ -87,7 +109,7 @@
       card.appendChild(badge);
     }
     var h = document.createElement('h2');
-    h.textContent = opts.title || 'Lectura protegida';
+    h.textContent = opts.title || 'Acceso protegido';
     card.appendChild(h);
     var p = document.createElement('p');
     p.textContent = opts.message || ERROR_TEXTS.ERROR_LECTURA;
@@ -131,6 +153,17 @@
     el.textContent = text;
   }
 
+  function updateBannerFromData(data) {
+    var st = data && data.accountingStatus;
+    if (st === 'PENDING_RECONCILIATION') {
+      showBanner('Piloto privado · Datos operativos reales · Saldos: Pendiente de conciliación', 'pending');
+    } else if (st === 'NO_LINKED_CONSOLE' || st === 'NO_CONSOLES') {
+      showBanner('Piloto privado · Acceso progresivo activo · Sin cobros ni envíos reales', '');
+    } else {
+      showBanner('Piloto privado · Datos reales verificados v2.4', '');
+    }
+  }
+
   function loadTelegramSdk() {
     return new Promise(function (resolve) {
       if (window.Telegram && window.Telegram.WebApp) return resolve(window.Telegram.WebApp);
@@ -168,9 +201,45 @@
     });
   }
 
+  function sendAction(action, payload) {
+    if (!sessionState.endpoint || !sessionState.initData || !sessionState.role) {
+      return Promise.resolve({ ok: false, code: 'SIN_INITDATA', message: ERROR_TEXTS.SIN_INITDATA });
+    }
+    var url = 'https://script.google.com/macros/s/' + encodeURIComponent(sessionState.endpoint) +
+      '/exec?panel=' + encodeURIComponent(sessionState.role) + '&detalle=1&accion=' + encodeURIComponent(action);
+    return fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ initData: sessionState.initData, payload: payload || {} }),
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store'
+    }).then(function (resp) {
+      if (!resp.ok) return { ok: false, code: 'RED', message: ERROR_TEXTS.RED };
+      return resp.json().catch(function () { return { ok: false, code: 'ERROR_ESCRITURA', message: ERROR_TEXTS.ERROR_ESCRITURA }; });
+    }).then(function (res) {
+      if (!res || res.ok !== true) {
+        var code = (res && res.code) || 'ERROR_ESCRITURA';
+        return { ok: false, code: code, message: ERROR_TEXTS[code] || ERROR_TEXTS.ERROR_ESCRITURA };
+      }
+      if (res.data) {
+        updateBannerFromData(res.data);
+        if (typeof sessionState.onData === 'function') {
+          sessionState.onData(res.data, { tg: sessionState.tg, readOnly: false, afterAction: action });
+        }
+      }
+      return res;
+    }).catch(function () {
+      return { ok: false, code: 'RED', message: ERROR_TEXTS.RED };
+    });
+  }
+
   function initMiniAppReadOnly(opts) {
     var role = opts.role;
     var endpoint = resolveEndpoint(opts.endpoint);
+    sessionState.role = role;
+    sessionState.endpoint = endpoint;
+    sessionState.onData = opts.onData || null;
 
     if (isDesignPreview()) {
       showBanner('Vista previa local de diseño · Datos ilustrativos (sin conexión al backend)', 'preview');
@@ -181,10 +250,12 @@
     function connect() {
       showGate({
         title: 'Verificando acceso en Telegram…',
-        message: 'Consultando tus datos reales en modo lectura segura.'
+        message: 'Consultando tus datos reales en modo seguro.'
       });
       loadTelegramSdk().then(function (tg) {
         var initData = (tg && tg.initData) || '';
+        sessionState.tg = tg;
+        sessionState.initData = initData;
         if (tg) {
           try { tg.ready(); tg.expand(); } catch (_) {}
         }
@@ -215,16 +286,10 @@
             });
           }
           hideGate();
-          var pending = res.data.accountingStatus === 'PENDING_RECONCILIATION';
-          showBanner(
-            pending
-              ? 'Modo lectura · Datos operativos reales · Saldos: Pendiente de conciliación'
-              : 'Conectado en modo lectura · Datos reales verificados v2.4',
-            pending ? 'pending' : ''
-          );
+          updateBannerFromData(res.data);
           if (typeof opts.onData === 'function') {
             try {
-              opts.onData(res.data, { tg: tg, readOnly: true });
+              opts.onData(res.data, { tg: tg, readOnly: false });
             } catch (_) {
               showGate({
                 code: 'ERROR_LECTURA',
@@ -247,8 +312,9 @@
     isDesignPreview: isDesignPreview,
     resolveEndpoint: resolveEndpoint,
     initReadOnly: initMiniAppReadOnly,
+    sendAction: sendAction,
     readOnlyMessage: function (action) {
-      return 'Modo lectura activo: «' + (action || 'esta operación') + '» se habilitará en Fase 3 tras autorización.';
+      return 'Piloto privado: «' + (action || 'esta operación') + '» se habilitará tras la aprobación de la fase financiera.';
     }
   };
 })();

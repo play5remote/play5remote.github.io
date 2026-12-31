@@ -541,9 +541,7 @@ function notifyHost(){
  timer=setTimeout(()=>{toast.hidden=true;orb.classList.remove('wake')},6500)
 }
 bell.onclick=orb.onclick=inbox
-if(!unread)bell.classList.add('seen')
-else if(!read("tourAxis7"))tour.addEventListener('close',()=>setTimeout(notifyHost,3200),{once:true})
-else setTimeout(notifyHost,900)
+bell.classList.add('seen')
 document.addEventListener('click',e=>{if(!toast.contains(e.target))toast.hidden=true},true)
 </script><style>
 .hero{--bay:42%}.hero:after,.hero:before{display:none}.orbit{justify-content:flex-start}.dial{margin:5px 0 2px 2%}
@@ -587,7 +585,7 @@ html.guiding{overflow:hidden}
 #tour.enter #shade{opacity:0}#tour.enter #words{opacity:0}
 #tour.closing #words{transition:opacity .16s}
 @media(max-width:350px){#tour #skip{font-size:13px}#tour .row{gap:9px}#tour #advance{min-width:106px;padding:0 13px}}
-</style><script>if(!read('tourAxis7'))tutorial(0)</script><style>
+</style><script>/* Tutorial Axis diferido hasta completar autenticación real o vista previa de diseño */</script><style>
 main .hero{--bay:31%;--rowH:clamp(148px,40vw,177px);--foot:50px;padding:0;border:0;border-radius:21px;background:linear-gradient(120deg,#fbfeff,#deefff 60%,#a4d6ff);box-shadow:0 4px 9px #214f7a22,0 1px 1px #567ca9,inset 1px 1px 2px #fff}
 .hero #eye{position:absolute;top:0;left:0;width:calc(100% - var(--bay));margin:0;height:30px;justify-content:center;padding-top:3px;font-size:14px}
 .hero .orbit{position:relative;height:var(--rowH);pointer-events:none}
@@ -752,6 +750,8 @@ function payReview(m,use,action){
  branch(action==='edit'?'Corregir datos':'Cancelar',()=>action==='edit'?payEdit(i,m,use):payList(fromPay))
 }
 let liveReadOnly=false;
+let liveHostPayload=null;
+let hostTourStarted=false;
 function formatHMHtml(min){
  const m=Math.max(0,Math.round(Number(min||0)));
  const h=Math.floor(m/60),r=m%60;
@@ -759,24 +759,197 @@ function formatHMHtml(min){
  if(!r)return h+'<span>h</span>';
  return h+'<span>h</span> '+r+'<span>m</span>';
 }
-window.applyLiveHostData=function applyLiveHostData(live){
+function hostEsc(s){
+ return String(s==null?'':s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+}
+function hostAppStatusText(st){
+ const map={
+  PENDING_REVIEW:'En revisión',
+  NETWORK_TEST_PENDING:'Prueba de red pendiente',
+  APPROVED:'Aprobada',
+  REJECTED:'Rechazada'
+ };
+ return map[String(st||'PENDING_REVIEW').toUpperCase()]||String(st||'En revisión');
+}
+function evalHostPreview(conn,mbps,nat){
+ const ok=conn==='Cable Ethernet'&&Number(mbps)>=15&&(nat==='NAT 1'||nat==='NAT 2');
+ return ok?'🟢 TODO POSITIVO':'🟡 REQUIERE AJUSTES TÉCNICOS';
+}
+function openHostApplicationModal(existingApp){
+ const live=liveHostPayload;
+ if(!live)return;
+ const isEdit=Boolean(existingApp&&existingApp.postulacionId);
+ const parsedMbps=(function(){
+  const m=String((existingApp&&existingApp.pruebaRed)||'').match(/(\d+)\s*Mbps/i);
+  return m?Number(m[1]):30;
+ })();
+ const parsedNat=(function(){
+  const s=String((existingApp&&existingApp.pruebaRed)||'');
+  for(const n of ['NAT 1','NAT 2','NAT 3','No sé'])if(s.includes(n))return n;
+  return 'NAT 2';
+ })();
+ const parsedUps=String((existingApp&&existingApp.horariosLuz)||'').includes('UPS: Sí')?'Sí':'No';
+ const draftSemana=(existingApp&&existingApp.horarioBorrador&&Array.isArray(existingApp.horarioBorrador.semana))
+  ? existingApp.horarioBorrador.semana
+  : [[[14,22]],[[14,22]],[[14,22]],[[14,22]],[[14,22]],[[10,22]],[]];
+ const dayNames=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+ const gamesInit=(existingApp&&Array.isArray(existingApp.juegos)&&existingApp.juegos.length)
+  ? existingApp.juegos.join(', ')
+  : '';
+ show4(isEdit?'Editar postulación PS5':'Postular una PS5',
+  '<p>Completa la entrevista técnica para tu consola. Puedes postular varias PS5; cada una mantiene su estado independiente y la aprobación final se realiza desde Telegram.</p>'+
+  '<form id="p5-host-app-form" class="payform" autocomplete="off">'+
+   '<label>Nombre o alias de esta PS5<input name="aliasBorrador" required maxlength="40" value="'+hostEsc((existingApp&&existingApp.aliasBorrador)||('PS5 #'+(devices.length+(live.applications||[]).length+1)))+'" placeholder="Ej. PS5 Sala"></label>'+
+   '<label>País<input name="pais" required maxlength="40" value="Venezuela"></label>'+
+   '<label>Proveedor de internet (ISP)<input name="isp" required maxlength="60" value="'+hostEsc((existingApp&&existingApp.ispHost)||'')+'" placeholder="Ej. Inter, Fibex, NetUno"></label>'+
+   '<label>Tipo de conexión<select name="conexion" id="p5-ha-conn"><option value="Cable Ethernet"'+(existingApp&&existingApp.conexion==='Wi-Fi'?'':' selected')+'>Cable Ethernet (recomendado)</option><option value="Wi-Fi"'+(existingApp&&existingApp.conexion==='Wi-Fi'?' selected':'')+'>Wi-Fi</option></select></label>'+
+   '<label>Velocidad de subida (Mbps)<input name="uploadMbps" id="p5-ha-mbps" type="number" min="1" max="10000" required value="'+parsedMbps+'"></label>'+
+   '<label>Tipo de NAT en tu PS5<select name="natType" id="p5-ha-nat">'+['NAT 1','NAT 2','NAT 3','No sé'].map(n=>'<option value="'+n+'"'+(parsedNat===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+   '<label>¿Tienes UPS o respaldo eléctrico?<select name="ups"><option value="Sí"'+(parsedUps==='Sí'?' selected':'')+'>Sí</option><option value="No"'+(parsedUps==='No'?' selected':'')+'>No</option></select></label>'+
+   '<div id="p5-ha-eval" class="paybox" style="margin:6px 0"><strong>Evaluación técnica previa</strong><small id="p5-ha-eval-txt"></small></div>'+
+   '<label>Juegos instalados (separados por coma)<input name="juegos" required maxlength="400" value="'+hostEsc(gamesInit)+'" placeholder="Ej. EA SPORTS FC 26, GTA V, Gran Turismo 7"></label>'+
+   '<div class="paybox" style="margin:6px 0"><strong>Horario borrador semanal (hora Venezuela)</strong><small>Activa los días y elige inicio/fin.</small><div id="p5-ha-sched" style="display:grid;gap:6px;margin-top:8px"></div></div>'+
+   '<div class="paybox" style="margin:6px 0"><strong>Método de cobro (opcional al postular)</strong><small>'+(live.hasPayoutMethod?'✓ Ya tienes un método de cobro guardado.':'Opcional ahora, obligatorio antes de tu primer pago. Puedes configurarlo desde «Métodos de cobro».')+'</small></div>'+
+   '<p id="p5-ha-err" role="alert" style="color:#962235;min-height:18px"></p>'+
+   '<button class="primary" type="submit" id="p5-ha-submit">'+(isEdit?'Guardar cambios del borrador':'Enviar postulación de PS5')+'</button>'+
+  '</form>');
+ const schedBox=by('p5-ha-sched');
+ dayNames.forEach((dn,idx)=>{
+  const active=Boolean(draftSemana[idx]&&draftSemana[idx].length);
+  const startH=active?Number(draftSemana[idx][0][0]):14;
+  const endH=active?Number(draftSemana[idx][0][1]):22;
+  const row=document.createElement('div');
+  row.style='display:grid;grid-template-columns:72px 1fr 1fr;gap:6px;align-items:center;font-size:13px';
+  row.innerHTML='<label style="display:flex;align-items:center;gap:5px;margin:0"><input type="checkbox" name="d_on_'+idx+'"'+(active?' checked':'')+'>'+dn+'</label>'+
+   '<input type="number" name="d_a_'+idx+'" min="0" max="23" value="'+startH+'" aria-label="Inicio '+dn+'">'+
+   '<input type="number" name="d_b_'+idx+'" min="1" max="24" value="'+endH+'" aria-label="Fin '+dn+'">';
+  schedBox.append(row);
+ });
+ function syncEval(){
+  by('p5-ha-eval-txt').textContent=evalHostPreview(by('p5-ha-conn').value,by('p5-ha-mbps').value,by('p5-ha-nat').value)+' · Requisitos óptimos: Cable Ethernet, ≥ 15 Mbps subida y NAT 1/2.';
+ }
+ by('p5-ha-conn').onchange=by('p5-ha-mbps').oninput=by('p5-ha-nat').onchange=syncEval;
+ syncEval();
+ by('p5-host-app-form').onsubmit=async function(ev){
+  ev.preventDefault();
+  const errEl=by('p5-ha-err'),subBtn=by('p5-ha-submit');
+  errEl.textContent='';
+  const fd=new FormData(ev.target);
+  const semana=[];
+  for(let d=0;d<7;d++){
+   if(fd.get('d_on_'+d)){
+    const a=Number(fd.get('d_a_'+d)),b=Number(fd.get('d_b_'+d));
+    if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b>24||b<=a){
+     errEl.textContent='Revisa las horas de '+dayNames[d]+' (fin debe ser mayor que inicio).';
+     return;
+    }
+    semana.push([[a,b]]);
+   }else{
+    semana.push([]);
+   }
+  }
+  const juegos=String(fd.get('juegos')||'').split(/[,|]/).map(x=>x.trim()).filter(Boolean);
+  if(!juegos.length){errEl.textContent='Agrega al menos un juego de tu PS5.';return;}
+  const payload={
+   aliasBorrador:String(fd.get('aliasBorrador')||'').trim(),
+   pais:String(fd.get('pais')||'Venezuela').trim(),
+   isp:String(fd.get('isp')||'').trim(),
+   conexion:String(fd.get('conexion')||'').trim(),
+   uploadMbps:Number(fd.get('uploadMbps')||0),
+   natType:String(fd.get('natType')||'').trim(),
+   ups:String(fd.get('ups')||'No').trim(),
+   juegos,
+   horarioBorrador:{configurada:semana.some(x=>x.length>0),semana}
+  };
+  if(isEdit)payload.postulacionId=existingApp.postulacionId;
+  subBtn.disabled=true;subBtn.textContent='Guardando en copia de pruebas…';
+  const res=await window.Play5MiniApp.sendAction(isEdit?'host_actualizar_postulacion':'host_postular_consola',payload);
+  if(!res||!res.ok){
+   subBtn.disabled=false;subBtn.textContent=isEdit?'Guardar cambios del borrador':'Enviar postulación de PS5';
+   errEl.textContent=(res&&res.message)||'No pudimos guardar tu postulación.';
+   return;
+  }
+  show4(isEdit?'Postulación actualizada':'Postulación registrada',
+   '<p><strong>'+(res.result&&res.result.estadoFiltro?hostEsc(res.result.estadoFiltro):'Registrada')+'</strong></p>'+
+   '<p>Tu PS5 quedó guardada en la copia de pruebas con estado independiente <strong>En revisión</strong>. La aprobación y publicación administrativa se realiza desde el bot de Telegram.</p>'+
+   '<p><small>Piloto privado: no se enviaron notificaciones reales.</small></p>');
+  if(!liveHostPayload.hasPayoutMethod){
+   branch('Configurar método de cobro ahora (opcional)',()=>payList(false),'primary');
+  }
+  branch('Volver a mi panel',()=>modal.close());
+ };
+}
+
+window.applyLiveHostData=function applyLiveHostData(live,meta){
  liveReadOnly=true;
+ liveHostPayload=live;
+ const noConsoles=live.accountingStatus==='NO_CONSOLES'||!(live.consoles&&live.consoles.length);
  pendingRecon=live.accountingStatus==='PENDING_RECONCILIATION';
  const money=c=>'$'+(Number(c||0)/100).toFixed(2).replace('.',',');
  const hm=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
  const whenVE=ms=>new Date(ms).toLocaleString('es-VE',{timeZone:'America/Caracas',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- balance=pendingRecon?0:((live.balances&&live.balances.confirmedCents)||0)/100;
+
+ // Sincronizar métodos de cobro reales desde Metodos_Cobro_Host (nunca datos ficticios de localStorage)
+ const realWallet={items:[null,null],active:null};
+ (live.payoutMethods||[]).forEach(pm=>{
+  const idx=pm.tipo==='PAGO_MOVIL'?1:0;
+  realWallet.items[idx]={
+   type:idx,owner:pm.titular||'',bank:pm.banco||'',doc:'',
+   id:String(pm.datoEnmascarado||'').replace(/^•+\s*/,''),masked:pm.datoEnmascarado||''
+  };
+  if(pm.principal||realWallet.active===null)realWallet.active=idx;
+ });
+ wallet=realWallet;
+ updatePay();
+
+ // Pintar anillo sin datos ficticios ($84,70 nunca aparece en vivo)
+ balance=(pendingRecon||noConsoles)?0:((live.balances&&live.balances.confirmedCents)||0)/100;
  paint();
+ if(noConsoles){
+  const cashEl=by('cash');
+  if(cashEl){
+   cashEl.style.fontSize='16px';
+   cashEl.style.lineHeight='1.2';
+   cashEl.textContent='Sin PS5';
+   const sub=cashEl.nextElementSibling;
+   if(sub)sub.textContent=(live.applications&&live.applications.length)?'EN REVISIÓN':'POSTULAR';
+  }
+ }
+
  const totalResMin=(live.consoles||[]).reduce((s,c)=>s+(c.reservedMin||0),0);
  const totalDispMin=(live.consoles||[]).reduce((s,c)=>s+(c.disputedMin||0),0);
  const totalPlayMin=(live.consoles||[]).reduce((s,c)=>s+(c.playedMin||0),0);
  by('reserved').innerHTML=formatHMHtml(totalResMin)+(totalDispMin?'<small style="display:block;font-size:11px;color:#805300;margin-top:2px">En disputa: '+hm(totalDispMin)+'</small>':'');
  by('played').innerHTML=pendingRecon?'<span style="font-size:14px">Pendiente</span>':formatHMHtml(totalPlayMin);
- const templateCard=$('main .console').cloneNode(true);
+ document.querySelectorAll('.bars').forEach(el=>{el.style.display='none';el.innerHTML='';});
+ period.onchange=function(){
+  period.textContent=['Este mes','Últimos 7 días','Hoy'][period.selectedIndex]||'Este mes';
+  by('reserved').innerHTML=formatHMHtml(totalResMin)+(totalDispMin?'<small style="display:block;font-size:11px;color:#805300;margin-top:2px">En disputa: '+hm(totalDispMin)+'</small>':'');
+  by('played').innerHTML=pendingRecon?'<span style="font-size:14px">Pendiente</span>':formatHMHtml(totalPlayMin);
+ };
+ const statsEl=$('.stats');
+ if(statsEl){
+  statsEl.onclick=function(){
+   if(noConsoles){
+    return show4('Actividad de tus consolas','<p>Aún no tienes consolas PS5 publicadas. Postula tu primera PS5 para comenzar el proceso de verificación.</p>');
+   }
+   const rows=(live.consoles||[]).map(c=>split('PS5 · '+hostEsc(c.alias||c.consoleId),hm(c.reservedMin||0)+' res. · '+hm(c.playedMin||0)+' jug.')).join('');
+   show4('Resumen real por PS5',rows+(totalDispMin?split('En disputa (separadas)',hm(totalDispMin)):'')+'<p><small>Datos reales verificados v2.4 (sin cuentas ficticias).</small></p>');
+  };
+ }
+
+ // Renderizar consolas aprobadas + postulaciones individuales (múltiples PS5 con estados independientes)
+ const existingTemplate=$('main .console');
+ if(existingTemplate&&!window.__hostConsoleTemplate){
+  window.__hostConsoleTemplate=existingTemplate.cloneNode(true);
+ }
+ const templateCard=window.__hostConsoleTemplate?window.__hostConsoleTemplate.cloneNode(true):null;
  all('main .console').forEach(el=>el.remove());
+ all('main .p5-host-app-block').forEach(el=>el.remove());
  devices.length=0;
  const anchor=all('main .section')[1];
  let insertAfter=anchor;
+
  (live.consoles||[]).forEach((c,idx)=>{
   const cfgOk=Boolean(c.schedule&&c.schedule.configurada&&Array.isArray(c.schedule.semana));
   const days=Array.from({length:7},(_,d)=>{
@@ -793,17 +966,161 @@ window.applyLiveHostData=function applyLiveHostData(live){
    accounts:(c.accounts||[]).map(a=>Boolean(a.occupied)),
    publicAccounts:c.accounts||[],days,scheduleConfigured:cfgOk
   });
-  const card=templateCard.cloneNode(true);
-  card.removeAttribute('data-open');
-  card.querySelector('strong').textContent='PS5 · '+(c.alias||c.consoleId);
-  const stEl=card.querySelector('.status');
-  stEl.textContent=c.estado||'Disponible';
-  stEl.className='status '+(String(c.estado||'').toLowerCase().includes('disp')?'ok':'use');
-  card.querySelector('small').textContent=(c.games||[]).length+' juegos · '+(c.accountsCount||0)+' cuentas · '+hm(c.reservedMin||0)+' res.'+(c.disputedMin?' · '+hm(c.disputedMin)+' disputa':'');
-  card.onclick=()=>configure(idx);
-  insertAfter.after(card);insertAfter=card;
+  if(templateCard){
+   const card=templateCard.cloneNode(true);
+   card.removeAttribute('data-open');
+   card.querySelector('strong').textContent='PS5 · '+(c.alias||c.consoleId);
+   const stEl=card.querySelector('.status');
+   stEl.textContent=c.estado||'Disponible';
+   stEl.className='status '+(String(c.estado||'').toLowerCase().includes('disp')?'ok':'use');
+   card.querySelector('small').textContent=(c.games||[]).length+' juegos · '+(c.accountsCount||0)+' cuentas · '+hm(c.reservedMin||0)+' res.'+(c.disputedMin?' · '+hm(c.disputedMin)+' disputa':'');
+   card.onclick=()=>configure(idx);
+   insertAfter.after(card);insertAfter=card;
+  }
  });
+
+ // Postulaciones individuales (pendientes, prueba de red o rechazadas) y botón Postular PS5
+ const appsBlock=document.createElement('div');
+ appsBlock.className='p5-host-app-block';
+ appsBlock.style='display:grid;gap:10px;margin:10px 0 14px';
+ const allApps=live.applications||[];
+ const pendingApps=allApps.filter(a=>a.estadoRevision!=='APPROVED'||!a.consoleIdAsignado);
+ if(noConsoles&&!allApps.length){
+  const empty=document.createElement('div');
+  empty.className='card';
+  empty.style='padding:15px';
+  empty.innerHTML='<strong>Aún no has postulado ninguna PS5</strong><p style="margin:6px 0 10px;font-size:13px;color:#365273">Registra tu consola desde aquí reutilizando la entrevista técnica. La aprobación y publicación final la realiza el equipo desde Telegram.</p>';
+  appsBlock.append(empty);
+ }
+ pendingApps.forEach(app=>{
+  const item=document.createElement('div');
+  item.className='card';
+  item.style='padding:14px;display:grid;gap:6px';
+  const editable=app.estadoRevision==='PENDING_REVIEW'||app.estadoRevision==='NETWORK_TEST_PENDING';
+  item.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>'+hostEsc(app.aliasBorrador||app.postulacionId)+'</strong><span class="status use">'+hostEsc(hostAppStatusText(app.estadoRevision))+'</span></div>'+
+   '<small style="color:#365273">'+hostEsc(app.estadoFiltro||'Pendiente de filtro')+(app.pruebaRed?' · '+hostEsc(app.pruebaRed):'')+'</small>'+
+   '<small style="color:#365273">'+(app.juegos||[]).length+' juegos borrador'+(app.ispHost?' · ISP '+hostEsc(app.ispHost):'')+(app.horarioBorrador&&app.horarioBorrador.configurada?' · Horario borrador listo':'')+'</small>'+
+   '<small style="color:#587290">ID: '+hostEsc(app.postulacionId)+' · Aprobación administrativa vía Telegram</small>';
+  if(editable){
+   const editBtn=btn('Editar borrador / prueba de red',()=>openHostApplicationModal(app));
+   editBtn.className='secondary';
+   editBtn.style='width:100%;justify-content:center;min-height:40px;margin-top:4px';
+   item.append(editBtn);
+  }
+  appsBlock.append(item);
+ });
+ const addPsBtn=btn(devices.length||allApps.length?'+ Postular otra PS5':'+ Postular mi primera PS5',()=>openHostApplicationModal(null));
+ addPsBtn.id='p5-host-apply-btn';
+ addPsBtn.className='primary';
+ addPsBtn.style='width:100%;justify-content:center;min-height:46px;border-radius:14px';
+ appsBlock.append(addPsBtn);
+ insertAfter.after(appsBlock);
+
  refresh();
+
+ // Sobrescribir payout, inbox y métodos de cobro en vivo (cero datos ficticios)
+ window.payout=function(help=false){
+  if(noConsoles){
+   show4(help?'Axis · Tu anillo de saldo':'Próximo pago',
+    '<p><strong>Sin consolas publicadas aún</strong></p>'+
+    '<p>Tus ganancias aparecerán aquí cuando tu primera PS5 sea aprobada y publicada desde Telegram.</p>'+
+    split('Método de cobro',hostEsc(destText()))+
+    '<p><small>'+hostEsc(live.payoutRequirementNote||'')+'</small></p>');
+   branch(activePay()?'Gestionar métodos de cobro':'Configurar método de cobro (opcional)',()=>payList(true),'primary');
+   return;
+  }
+  if(pendingRecon){
+   show4('Próximo pago',
+    '<p><strong>Pendiente de conciliación</strong></p>'+
+    '<p>Existen saldos o sesiones históricas pendientes de conciliar antes de mostrar montos exactos.</p>'+
+    split('Destino',hostEsc(destText())));
+   branch(activePay()?'Gestionar métodos de cobro':'Configurar método de cobro',()=>payList(true),'primary');
+   return;
+  }
+  const b=live.balances||{pendingCents:0,confirmedCents:0,lockedCents:0,paidCents:0};
+  show4(help?'Axis · Tu anillo de saldo':'Próximo pago',
+   split('Saldo confirmado',money(b.confirmedCents))+
+   split('Pendiente confirmación (24h)',money(b.pendingCents))+
+   split('En proceso de pago',money(b.lockedCents))+
+   split('Pagado histórico',money(b.paidCents))+
+   split('Destino',hostEsc(destText()))+
+   '<p><small>'+hostEsc(live.payoutRequirementNote||'')+'</small></p>');
+  branch(activePay()?'Gestionar métodos de cobro':'Configurar método de cobro (obligatorio antes del pago)',()=>payList(true),'primary');
+ };
+ by('ring').onclick=()=>window.payout(true);
+ const nextBtn=$('[data-open=retirar]');
+ if(nextBtn)nextBtn.onclick=()=>window.payout(false);
+
+ window.inbox=function(){
+  toast.hidden=true;bell.classList.add('seen');
+  const items=[];
+  (live.applications||[]).forEach(a=>{
+   items.push('<div class="paybox"><strong>Postulación · '+hostEsc(a.aliasBorrador)+'</strong><small>Estado: '+hostEsc(hostAppStatusText(a.estadoRevision))+' · '+hostEsc(a.estadoFiltro||'')+'</small></div>');
+  });
+  (live.consoles||[]).forEach(c=>{
+   (c.sessions||[]).filter(s=>s.status==='CONFIRMED').forEach(s=>{
+    items.push('<div class="paybox"><strong>Reserva · '+hostEsc(c.alias)+'</strong><small>'+hostEsc(s.game)+' · '+whenVE(s.start)+' ('+hm(s.durationMin||0)+')</small></div>');
+   });
+  });
+  show4('Avisos de Axis',items.length?items.join(''):'<p>Sin avisos pendientes en este momento.</p>');
+  branch('Repetir guía de Axis',()=>{modal.close();tutorial(0);});
+ };
+ bell.onclick=orb.onclick=window.inbox;
+
+ window.payList=function(origin=false,msg=''){
+  fromPay=origin;
+  show4('Métodos de cobro',(msg?'<p role=status class=payok>'+hostEsc(msg)+'</p>':'')+
+   '<p>'+hostEsc(live.payoutRequirementNote||'El método de cobro es opcional durante la postulación, pero obligatorio antes del primer pago.')+'</p>');
+  methods.forEach((label,i)=>{
+   const m=wallet.items[i],active=i===wallet.active;
+   const card=document.createElement('section');card.className='paybox'+(active?' chosen':'');
+   card.innerHTML='<strong>'+label+'</strong>'+(active?'<small class=badge>✓ Principal</small>':'')+
+    '<small>'+(m?(hostEsc(m.owner)+(i&&m.bank?' · '+hostEsc(m.bank):'')+' · '+hostEsc(m.masked||('•••• '+m.id.slice(-4)))):(i?'Banco, cédula y teléfono':'ID de Binance y titular'))+'</small>';
+   details.append(card);
+   const row=document.createElement('div');row.className='row';card.append(row);
+   row.append(btn(m?'Actualizar':'Configurar '+label,()=>payEditLive(i)));
+  });
+  details.insertAdjacentHTML('beforeend','<p class=paynote>Se guarda en la copia de pruebas (solo se muestra el identificador enmascarado). No realiza pagos reales.</p>');
+  branch('Ver próximo pago',()=>window.payout(false),'primary');
+  if(!origin)branch('Volver al perfil',()=>popup('perfil'));
+ };
+
+ function payEditLive(i){
+  const isPM=i===1;
+  show4('Configurar '+methods[i],'<p class=paynote>Se validará el formato y se guardará de forma segura en la copia de pruebas.</p>');
+  const f=document.createElement('form');f.className='payform';f.autocomplete='off';details.append(f);
+  f.innerHTML=
+   '<label>Nombre del titular<input name="titular" required maxlength="70" placeholder="Ej. Andrea Pérez"></label>'+
+   (isPM?'<label>Banco<input name="banco" required maxlength="50" placeholder="Ej. Banesco"></label><label>Cédula del titular<input name="cedula" required maxlength="14" placeholder="Ej. V12345678"></label>':'')+
+   '<label>'+(isPM?'Teléfono afiliado a Pago Móvil':'ID de Binance Pay')+'<input name="identificador" required inputmode="numeric" maxlength="22" placeholder="'+(isPM?'Ej. 04120000000':'Ej. 123456789')+'"></label>'+
+   '<label class="flex"><input type="checkbox" name="principal" checked>Usar como método principal</label>'+
+   '<p role="alert" style="color:#962235"></p>'+
+   '<button class="primary" type="submit">Guardar método de cobro</button>';
+  f.onsubmit=async function(ev){
+   ev.preventDefault();
+   const alertEl=f.querySelector('[role=alert]'),btnSub=f.querySelector('button[type=submit]');
+   alertEl.textContent='';
+   const fd=new FormData(f);
+   const payload={
+    tipo:isPM?'PAGO_MOVIL':'BINANCE_PAY',
+    titular:String(fd.get('titular')||'').trim(),
+    banco:String(fd.get('banco')||'').trim(),
+    cedula:String(fd.get('cedula')||'').trim(),
+    identificador:String(fd.get('identificador')||'').trim(),
+    principal:Boolean(fd.get('principal'))
+   };
+   btnSub.disabled=true;btnSub.textContent='Guardando…';
+   const res=await window.Play5MiniApp.sendAction('host_guardar_metodo_cobro',payload);
+   if(!res||!res.ok){
+    btnSub.disabled=false;btnSub.textContent='Guardar método de cobro';
+    alertEl.textContent=(res&&res.message)||'Revisa los datos ingresados.';
+    return;
+   }
+   window.payList(fromPay,'Método de cobro guardado en copia de pruebas.');
+  };
+  branch('Cancelar',()=>window.payList(fromPay));
+ }
+
  const upcoming=[],disputedList=[];
  (live.consoles||[]).forEach(c=>{
   (c.sessions||[]).filter(s=>s.status==='CONFIRMED').forEach(s=>{
@@ -814,13 +1131,14 @@ window.applyLiveHostData=function applyLiveHostData(live){
   });
  });
  data.agenda=['Reservas reales',...(upcoming.length?upcoming:['Sin reservas confirmadas|']),...(disputedList.length?['En disputa (separadas)',...disputedList]:[]),'Horarios de Caracas'];
- if(pendingRecon){
-  data.hist=['Mis cobros (solo lectura)','Estado contable|Pendiente de conciliación','Nota|Existen saldos o sesiones históricas aún sin migrar al libro v2.4. No mostramos $0,00 para evitar confusión.'];
-  data.retirar=['Próximo pago','Estado|Pendiente de conciliación','Consulta con soporte al completar la conciliación inicial.'];
+ if(noConsoles){
+  data.hist=['Mis cobros','Estado|Sin consolas publicadas aún','Postulaciones registradas|'+(live.applications||[]).length];
+ }else if(pendingRecon){
+  data.hist=['Mis cobros','Estado contable|Pendiente de conciliación','Nota|Existen saldos o sesiones históricas aún sin migrar al libro v2.4. No mostramos $0,00 para evitar confusión.'];
  }else{
   const payRows=(live.payouts||[]).slice(0,12).map(p=>p.cutDate+' · '+p.method+'|'+money(p.amountCents)+' ('+p.status+')');
   data.hist=[
-   'Mis cobros (solo lectura)',
+   'Mis cobros',
    'Confirmado|'+money(live.balances.confirmedCents),
    'Pendiente 24h|'+money(live.balances.pendingCents),
    'En proceso de pago|'+money(live.balances.lockedCents),
@@ -828,19 +1146,35 @@ window.applyLiveHostData=function applyLiveHostData(live){
    ...(payRows.length?['Historial de pagos',...payRows]:['Historial de pagos','Sin pagos registrados todavía|'])
   ];
  }
- data.perfil=['Mi perfil (solo lectura)','Rol|Host verificado','Consolas activas|'+(live.consoles||[]).length];
+ const roleLabel=noConsoles?'Postulante Host':'Host verificado';
+ const dualTxt=(live.roles&&live.roles.hasDualRole)?'Sí (Jugador + Host)':'Solo Host';
+ data.perfil=[
+  'Mi perfil',
+  'Nombre|'+((live.profile&&live.profile.displayName)||'Host'),
+  'Estado Host|'+roleLabel,
+  'Doble rol|'+dualTxt,
+  'Consolas aprobadas|'+(live.consoles||[]).length,
+  'Postulaciones registradas|'+(live.applications||[]).length,
+  'Términos y condiciones|'+((live.terms&&live.terms.ready)?'Aceptados':'Pendientes de versión oficial')
+ ];
  data.avisos=['Notificaciones',...(upcoming.length?upcoming:['Sin avisos pendientes|'])];
- all('.demo').forEach(el=>el.textContent=pendingRecon?'Modo lectura · Saldos pendientes de conciliación':'Conectado en modo lectura · Datos reales v2.4');
- const modalSub=$('#modal > small');if(modalSub)modalSub.textContent=pendingRecon?'Modo lectura · Pendiente de conciliación':'Conectado en modo lectura · Datos reales v2.4';
+ all('.demo').forEach(el=>el.textContent=pendingRecon?'Piloto privado · Saldos pendientes de conciliación':(noConsoles?'Piloto privado · Postulación de PS5 activa':'Piloto privado · Datos reales v2.4'));
+ const modalSub=$('#modal > small');if(modalSub)modalSub.textContent=pendingRecon?'Piloto privado · Pendiente de conciliación':(noConsoles?'Piloto privado · Incorporación Host':'Piloto privado · Datos reales v2.4');
  const origSave=save.onclick;
  save.onclick=function(){
   if(liveReadOnly){dirty=false;return warn(window.Play5MiniApp.readOnlyMessage(save.textContent),true);}
   return origSave.apply(this,arguments);
  };
  by('linkDevice').onclick=function(){
-  if(liveReadOnly)return show4('Modo lectura','<p>'+window.Play5MiniApp.readOnlyMessage('Asociar nueva consola')+'</p>');
+  if(liveReadOnly)return openHostApplicationModal(null);
   return linkPS();
  };
+
+ // Ejecutar tutorial de Axis SOLO después de autenticar y cargar datos reales (corrige ejecución prematura)
+ if(!hostTourStarted&&!(meta&&meta.afterAction)&&!read('tourAxis7')){
+  hostTourStarted=true;
+  setTimeout(()=>{if(!modal.open&&!tour.open&&!document.getElementById('p5-ro-gate'))tutorial(0);},220);
+ }
 };
 updatePay()
 </script><style>html.guiding #activity:not([hidden]){padding-bottom:100vh}#replayHours{font-size:13px;gap:4px;min-height:39px}#replayHours img{width:36px;height:36px}#activity .hoursHead+h1{margin-top:8px}#hourFilters{display:flow-root}#activity #hourFilters .tabs{margin-bottom:0}#activity .freeCount{border-radius:7px}#rateExample,#noticeExample{position:relative}#rateExample:after,#noticeExample:after{content:"Ejemplo";position:absolute;right:13px;top:16px;font-size:11px;color:#00569e;font-weight:bold}@media(max-width:370px){#rateExample h2,#noticeExample h2{font-size:16px}}</style>
@@ -857,5 +1191,5 @@ updatePay()
 <style>.consolePicker{position:relative}#machineToggle{width:100%;justify-content:space-between;padding:12px 15px;border-radius:15px;background:#0f3769;color:white;text-align:left;box-shadow:0 4px 12px #0f37692e}#machineToggle span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}#machineToggle strong{font-size:15px;line-height:1.2}#machineToggle small{color:#bfe2ff;font-size:12px;font-weight:500}#machineToggle .chev{width:9px;height:9px;border:solid #73f1ff;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .18s;margin:0 4px 3px 8px;flex:none}#machineToggle[aria-expanded=true] .chev{transform:rotate(225deg);margin-top:4px;margin-bottom:0}#machineMenu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:#0f2340;padding:6px;border-radius:16px;box-shadow:0 12px 30px #091d3852;max-height:280px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:2px}#machineMenu button{width:100%;justify-content:space-between;padding:11px 12px;border-radius:11px;color:#dcebff;text-align:left}#machineMenu button span{display:flex;flex-direction:column;gap:2px;min-width:0}#machineMenu button strong{font-size:14px}#machineMenu button small{color:#9fc4e6;font-size:12px;font-weight:400}#machineMenu button:hover{background:#135087}#machineMenu button[aria-pressed=true]{background:#17549a;color:white}#machineMenu button[aria-pressed=true] small{color:#d3eeff}#machineMenu button[aria-pressed=true]:after{content:'✓';color:#73f1ff;margin-left:10px;font-weight:700;flex:none}</style>
 <script src="../config-lectura.js"></script>
 <script src="../conector-lectura.js"></script>
-<script>if(window.Play5MiniApp)window.Play5MiniApp.initReadOnly({role:"host",onData:window.applyLiveHostData});</script>
+<script>if(window.Play5MiniApp)window.Play5MiniApp.initReadOnly({role:"host",onData:window.applyLiveHostData,onPreview:function(){if(!read('tourAxis7'))tutorial(0);}});</script>
 </html>

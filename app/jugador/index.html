@@ -910,38 +910,348 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 </body>
 
+<style id="p5-player-live-css">
+.p5-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.2px;background:rgba(19,179,255,.16);color:#8df4ff;border:1px solid rgba(115,241,255,.35)}
+.p5-badge.warn{background:rgba(255,196,66,.16);color:#ffd982;border-color:rgba(255,196,66,.4)}
+.p5-badge.ok{background:rgba(14,209,138,.16);color:#7effcc;border-color:rgba(14,209,138,.4)}
+.p5-subhead{display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px;font-size:13px;color:#93d6ff;font-weight:700}
+.p5-form{display:grid;gap:10px;margin:10px 0}
+.p5-form label{display:grid;gap:5px;font-size:13px;color:#bfe5ff;font-weight:600}
+.p5-form input,.p5-form select{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid #1e6fa6;background:#041c38;color:#eef9ff;font:15px system-ui,sans-serif}
+.p5-err{color:#ff9ba8;font-size:13px;min-height:18px;margin:2px 0}
+.p5-pkg{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;margin:6px 0;border-radius:14px;border:1px solid rgba(90,210,255,.3);background:linear-gradient(135deg,#07294d,#03162b);color:#eef9ff;text-align:left}
+.p5-pkg strong{font-size:15px;display:block}.p5-pkg small{color:#9fd8ff;font-size:12px}
+.p5-pkg .price{font-size:17px;font-weight:800;color:#6cf5ff;text-align:right}
+.p5-trial-card{padding:12px 14px;margin:8px 0;border-radius:15px;border:1px solid rgba(115,241,255,.3);background:linear-gradient(135deg,#082d54,#03182f)}
+.p5-trial-card strong{display:block;color:#eef9ff;font-size:14px;margin-top:4px}
+.p5-trial-card small{display:block;color:#a5d8fb;font-size:12px;margin-top:3px}
+#p5-axis-tour{position:fixed;inset:0;z-index:9500;pointer-events:auto;background:rgba(2,12,28,.76);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#p5-axis-tour[hidden]{display:none!important}
+#p5-axis-tour .p5-tour-box{width:min(94vw,420px);background:linear-gradient(155deg,#0b325e,#051830);border:1px solid #53ddff;border-radius:20px;padding:16px;box-shadow:0 16px 44px rgba(0,0,0,.6);color:#eef9ff}
+#p5-axis-tour .p5-tour-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+#p5-axis-tour .p5-tour-top img{width:54px;height:54px;border-radius:50%;object-fit:contain;background:radial-gradient(#124b85,#041327);border:1px solid #53ddff;flex:none}
+#p5-axis-tour .p5-tour-step{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#73f1ff}
+#p5-axis-tour h3{margin:2px 0 0;font-size:16px;color:#fff}
+#p5-axis-tour p{margin:0 0 12px;font-size:14px;line-height:1.45;color:#d6efff}
+#p5-axis-tour .p5-tour-actions{display:flex;gap:8px;flex-wrap:wrap}
+#p5-axis-tour .p5-tour-actions button{flex:1;min-height:42px;border-radius:12px;border:0;font:700 14px system-ui,sans-serif;cursor:pointer;padding:0 12px}
+#p5-axis-tour .p5-tour-skip{background:rgba(255,255,255,.1);color:#bfe6ff;border:1px solid rgba(115,241,255,.28)!important}
+#p5-axis-tour .p5-tour-next{background:linear-gradient(#17c4ff,#0074e0);color:#fff}
+.p5-axis-spotlight{position:relative!important;z-index:9600!important;outline:2px solid #73f1ff!important;outline-offset:3px;box-shadow:0 0 0 4px rgba(115,241,255,.25),0 0 24px rgba(19,198,255,.55)!important}
+</style>
+<div id="p5-axis-tour" hidden role="dialog" aria-modal="true" aria-label="Guía de Axis">
+ <div class="p5-tour-box">
+  <div class="p5-tour-top">
+   <img id="p5-tour-img" alt="Axis">
+   <div>
+    <div class="p5-tour-step" id="p5-tour-step"></div>
+    <h3 id="p5-tour-title"></h3>
+   </div>
+  </div>
+  <p id="p5-tour-text"></p>
+  <div class="p5-tour-actions">
+   <button type="button" class="p5-tour-skip" id="p5-tour-skip">Omitir</button>
+   <button type="button" class="p5-tour-next" id="p5-tour-next">Siguiente</button>
+  </div>
+ </div>
+</div>
 <script src="../config-lectura.js"></script>
 <script src="../conector-lectura.js"></script>
 <script>
 (function(){
+ const TOUR_KEY='p5_player_axis_tour_v1';
+ let liveData=null;
+ let tourIdx=-1;
+ let spotlightEl=null;
+
+ function esc(s){
+  return String(s==null?'':s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+ }
  function fmtDateVE(ms){
+  if(!ms)return 'Reciente';
   return new Date(ms).toLocaleString('es-VE',{timeZone:'America/Caracas',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  }
- function applyLivePlayerData(live){
+ function fmtUsd(cents){
+  return 'US$ '+(Number(cents||0)/100).toFixed(2).replace('.',',');
+ }
+ function trialStatusLabel(st){
+  const map={
+   PENDING:'Pendiente de soporte',
+   ASSIGNED:'Operador asignado',
+   IN_PROGRESS:'Prueba en curso',
+   APPROVED:'Aprobada y vinculada',
+   REJECTED:'No aprobada',
+   CANCELLED:'Cancelada'
+  };
+  return map[String(st||'PENDING').toUpperCase()]||String(st||'Pendiente');
+ }
+ function calcFreeHoursForConsole(lc,d){
+  const meta=dayMeta(d);
+  const ag=lc&&lc.schedule;
+  if(!ag||!ag.configurada||!Array.isArray(ag.semana))return [];
+  const idx=(meta.wd+6)%7;
+  const franjas=ag.semana[idx]||[];
+  const nowReal=liveNowMs();
+  const dayMidnightMs=Date.UTC(meta.year,meta.month-1,meta.day,4,0,0);
+  const bloqueos=ag.bloqueos||[];
+  const ocupados=Array.isArray(lc.busyIntervals)&&lc.busyIntervals.length
+   ?lc.busyIntervals
+   :(lc.sessions||[]).filter(s=>s.status==='CONFIRMED'||s.status==='DISPUTED');
+  const out=[];
+  franjas.forEach(([a,b])=>{
+   for(let hr=Math.floor(a);hr<Math.floor(b);hr++){
+    const sMs=dayMidnightMs+hr*3600000,eMs=sMs+3600000;
+    if(eMs<=nowReal)continue;
+    if(bloqueos.some(bl=>sMs<bl.fin&&eMs>bl.inicio))continue;
+    if(ocupados.some(s=>sMs<s.end&&eMs>s.start))continue;
+    out.push(hr);
+   }
+  });
+  return out;
+ }
+ function clearSpotlight(){
+  if(spotlightEl){spotlightEl.classList.remove('p5-axis-spotlight');spotlightEl=null;}
+ }
+ function closePlayerTour(markDone){
+  clearSpotlight();
+  const box=el('p5-axis-tour');
+  if(box)box.hidden=true;
+  tourIdx=-1;
+  if(markDone){try{localStorage.setItem(TOUR_KEY,'1');}catch(_){}}
+ }
+ function getTourSteps(){
+  const unlinked=(liveData&&liveData.catalogPublic||[]).filter(c=>!c.linked);
+  const firstCid=unlinked[0]?unlinked[0].consoleId:'';
+  return [
+   {
+    step:'Axis · Bienvenida',
+    title:'¡Hola! Soy Axis',
+    text:'Ya puedes explorar juegos reales, ver consolas PS5 con sus horarios y precios, y solicitar tu primera prueba de conexión sin esperar.',
+    target:'.axis',
+    nextLabel:'Sí, guíame'
+   },
+   {
+    step:'Paso 1 de 4 · Juegos',
+    title:'Explora el catálogo real',
+    text:'Aquí ves los juegos instalados en nuestras PS5 activas. Toca cualquiera o «Ver todos» para buscar tu título favorito.',
+    target:'#games',
+    nextLabel:'Siguiente'
+   },
+   {
+    step:'Paso 2 de 4 · Consolas y horarios',
+    title:'Revisa las PS5 disponibles',
+    text:'Cada PS5 muestra su país, ISP, juegos y horarios reales en hora de Venezuela antes de pedir tu prueba.',
+    target:'#machines',
+    nextLabel:'Siguiente'
+   },
+   {
+    step:'Paso 3 de 4 · Precios',
+    title:'Consulta paquetes desde el inicio',
+    text:'El botón Recargar te muestra todos los paquetes oficiales (1h, 2h, 3h promo y 5h). Podrás recargar en cuanto apruebes tu prueba en esa PS5.',
+    target:'#charge',
+    nextLabel:'Siguiente'
+   },
+   {
+    step:'Paso 4 de 4 · Tu primera prueba',
+    title:'Solicita tu prueba de conexión',
+    text:'Toca «Pedir prueba ahora» para elegir PS5, indicar tu conexión y enviar tu solicitud de prueba. Puedes retomar esta guía cuando quieras.',
+    target:'#p5-trial-cta',
+    nextLabel:firstCid?'Pedir prueba ahora':'Entendido',
+    onFinish:function(){
+     closePlayerTour(true);
+     if(firstCid)window.p5OpenTrialForm(firstCid,'');
+    }
+   }
+  ];
+ }
+ function renderPlayerTourStep(idx){
+  const steps=getTourSteps();
+  if(idx<0||idx>=steps.length)return closePlayerTour(true);
+  tourIdx=idx;
+  clearSpotlight();
+  const s=steps[idx];
+  const img=el('p5-tour-img');
+  const art=el('axisArt');
+  if(img&&art&&art.src)img.src=art.src;
+  el('p5-tour-step').textContent=s.step;
+  el('p5-tour-title').textContent=s.title;
+  el('p5-tour-text').textContent=s.text;
+  el('p5-tour-next').textContent=s.nextLabel||'Siguiente';
+  el('p5-axis-tour').hidden=false;
+  const target=s.target?document.querySelector(s.target):null;
+  if(target){
+   spotlightEl=target;
+   target.classList.add('p5-axis-spotlight');
+   try{target.scrollIntoView({behavior:'smooth',block:'center'});}catch(_){}
+  }
+  el('p5-tour-skip').onclick=()=>closePlayerTour(true);
+  el('p5-tour-next').onclick=()=>{
+   if(typeof s.onFinish==='function')return s.onFinish();
+   renderPlayerTourStep(idx+1);
+  };
+ }
+ window.p5StartPlayerTour=function(){
+  if(modal.open)modal.close();
+  profile(false);
+  renderPlayerTourStep(0);
+ };
+
+ function renderTrialCardsHtml(list){
+  if(!list||!list.length)return '<p><small>No tienes solicitudes de prueba registradas todavía.</small></p>';
+  return list.map(t=>'<div class="p5-trial-card"><span class="p5-badge '+(t.status==='APPROVED'?'ok':'warn')+'">'+esc(trialStatusLabel(t.status))+'</span><strong>PS5 · '+esc(t.alias||t.consoleId)+' · '+esc(t.game||'Por definir')+'</strong><small>ISP: '+esc(t.isp)+' · '+esc(t.connectionType)+' · '+esc(fmtDateVE(t.createdAtMs))+'</small></div>').join('');
+ }
+
+ function openPublicConsoleDetail(consoleId,day){
+  const list=(liveData&&liveData.catalogPublic)||[];
+  const c=list.find(x=>x.consoleId===consoleId);
+  if(!c)return;
+  const d=Number(day||0);
+  const meta=dayMeta(d);
+  const free=calcFreeHoursForConsole(c,d);
+  const days='<div class="dayStrip" role="tablist" aria-label="Elegir día">'+dayList.map(item=>{
+   const empty=!calcFreeHoursForConsole(c,item.d).length;
+   const cls='dayChip'+(item.d===d?' active':'')+(empty?' empty':'');
+   return '<button class="'+cls+'" role="tab" aria-selected="'+(item.d===d)+'" onclick="p5OpenPublicConsole(\''+esc(consoleId)+'\','+item.d+')">'+item.top+'<small>'+item.sub+'</small></button>';
+  }).join('')+'</div>';
+  const times=free.length
+   ? free.map(t=>'<span class="p5-badge" style="margin:3px">'+t+':00 – '+(t+1)+':00</span>').join('')
+   : ((!c.schedule||!c.schedule.configurada)
+     ? '<small>Horario semanal pendiente de configurar por el Host.</small>'
+     : '<small>Sin turnos libres este día. Prueba otro día arriba.</small>');
+  const openTrial=(liveData&&liveData.trialRequests||[]).find(t=>t.consoleId===consoleId&&['PENDING','ASSIGNED','IN_PROGRESS'].includes(t.status));
+  const actionHtml=c.linked
+   ? '<p><span class="p5-badge ok">✓ PS5 vinculada a tu cuenta</span></p>'
+   : (openTrial
+     ? '<div class="p5-trial-card"><span class="p5-badge warn">'+esc(trialStatusLabel(openTrial.status))+'</span><strong>Solicitud de prueba enviada</strong><small>Juego: '+esc(openTrial.game)+' · ISP: '+esc(openTrial.isp)+'</small></div>'
+     : btn('Solicitar prueba de conexión ($0,50)','p5OpenTrialForm(\''+esc(consoleId)+'\',\'\')','cta'));
+  const gamesHtml=(c.games||[]).map(g=>btn(esc(g)+' <small>'+(c.linked?'Vinculada':'Pedir prueba')+'</small>',c.linked?'modal.close()':'p5OpenTrialForm(\''+esc(consoleId)+'\',\''+esc(g).replaceAll("'","\\'")+'\')','item gameLink')).join('')||'<p><small>Catálogo en preparación.</small></p>';
+  show('PS5 · '+esc(c.alias||c.consoleId),
+   btn('‹ Consolas disponibles','myConsoles()','link back')+
+   '<div class="summaryPS">Estado: <strong>'+esc(c.estado||'Disponible')+'</strong><small style="display:block;margin-top:4px">'+esc(c.pais||'Venezuela')+(c.isp?' · ISP '+esc(c.isp):'')+(c.ups?' · UPS: '+esc(c.ups):'')+'</small></div>'+
+   '<h3 class="psHead">Disponibilidad real</h3>'+days+'<div class="zonePS">'+meta.full+' · Hora de Venezuela</div><div class="freeHours">'+times+'</div>'+
+   '<h3 class="psHead">Juegos instalados ('+(c.games||[]).length+')</h3>'+gamesHtml+actionHtml);
+ }
+ window.p5OpenPublicConsole=openPublicConsoleDetail;
+
+ window.p5OpenTrialForm=function(preConsoleId,preGame){
+  if(!liveData)return;
+  const unlinked=(liveData.catalogPublic||[]).filter(c=>!c.linked);
+  if(!unlinked.length){
+   return show('Pruebas de conexión','<p>Ya estás vinculado a todas las PS5 activas disponibles en este momento.</p>'+renderTrialCardsHtml(liveData.trialRequests));
+  }
+  const chosen=unlinked.find(c=>c.consoleId===preConsoleId)||unlinked[0];
+  const needsName=!(liveData.profile&&liveData.profile.registered);
+  const currentName=(liveData.profile&&liveData.profile.displayName)||'';
+  const currentIsp=(liveData.profile&&liveData.profile.ispAprobados)||'';
+  const consOpts=unlinked.map(c=>'<option value="'+esc(c.consoleId)+'"'+(c.consoleId===chosen.consoleId?' selected':'')+'>PS5 · '+esc(c.alias||c.consoleId)+' ('+esc(c.pais||'Venezuela')+(c.isp?' · '+esc(c.isp):'')+')</option>').join('');
+  show('Solicitar prueba de conexión',
+   '<p>Prueba tu conexión antes de recargar horas. En el piloto privado no se realiza ningún cobro ni envío automático real.</p>'+
+   '<form id="p5-trial-form" class="p5-form">'+
+    (needsName?'<label>Tu nombre o apodo<input name="displayName" required maxlength="40" value="'+esc(currentName)+'" placeholder="Ej. Carlos"></label>':'')+
+    '<label>Elige la PS5 a probar<select name="consoleId" id="p5-trial-cid">'+consOpts+'</select></label>'+
+    '<label>Juego de referencia<select name="game" id="p5-trial-game"></select></label>'+
+    '<label>Tu proveedor de internet (ISP)<input name="isp" required maxlength="50" value="'+esc(currentIsp)+'" placeholder="Ej. Inter, Fibex, NetUno"></label>'+
+    '<label>Tipo de conexión<select name="connectionType"><option value="Cable Ethernet">Cable Ethernet (recomendado)</option><option value="Wi-Fi 5GHz">Wi-Fi 5GHz</option><option value="Wi-Fi 2.4GHz">Wi-Fi 2.4GHz</option></select></label>'+
+    '<div class="p5-err" id="p5-trial-err" role="alert"></div>'+
+    '<button type="submit" class="cta" id="p5-trial-submit">Enviar solicitud de prueba</button>'+
+   '</form>');
+  const cidSel=el('p5-trial-cid');
+  const gameSel=el('p5-trial-game');
+  function syncGames(){
+   const c=unlinked.find(x=>x.consoleId===cidSel.value)||unlinked[0];
+   const gs=(c&&c.games&&c.games.length)?c.games:['Por definir'];
+   gameSel.innerHTML=gs.map(g=>'<option value="'+esc(g)+'"'+(g===preGame?' selected':'')+'>'+esc(g)+'</option>').join('');
+  }
+  cidSel.onchange=syncGames;
+  syncGames();
+  el('p5-trial-form').onsubmit=async function(ev){
+   ev.preventDefault();
+   const errEl=el('p5-trial-err');
+   const subBtn=el('p5-trial-submit');
+   errEl.textContent='';
+   const fd=new FormData(ev.target);
+   const payload={
+    consoleId:String(fd.get('consoleId')||'').trim(),
+    game:String(fd.get('game')||'').trim(),
+    isp:String(fd.get('isp')||'').trim(),
+    connectionType:String(fd.get('connectionType')||'').trim(),
+    displayName:String(fd.get('displayName')||'').trim()
+   };
+   if(payload.isp.length<2){errEl.textContent='Indica tu proveedor de internet (ISP).';return;}
+   subBtn.disabled=true;subBtn.textContent='Guardando solicitud…';
+   const res=await window.Play5MiniApp.sendAction('jugador_solicitar_prueba',payload);
+   if(!res||!res.ok){
+    subBtn.disabled=false;subBtn.textContent='Enviar solicitud de prueba';
+    errEl.textContent=(res&&res.message)||'No pudimos registrar tu solicitud.';
+    return;
+   }
+   try{localStorage.setItem(TOUR_KEY,'1');}catch(_){}
+   show('Solicitud registrada','<p><span class="p5-badge ok">✓ Registrada en copia de pruebas</span></p><p>Tu solicitud de prueba para <strong>PS5 · '+esc(payload.consoleId.replace('_',' '))+'</strong> quedó guardada con estado <strong>Pendiente de soporte</strong>.</p><p><small>Piloto privado: no se ejecutó cobro ni notificación real por Telegram.</small></p>'+btn('Ver seguimiento','p5OpenTrialsStatus()','cta'));
+  };
+ };
+
+ window.p5OpenTrialsStatus=function(){
+  if(!liveData)return;
+  const unlinked=(liveData.catalogPublic||[]).filter(c=>!c.linked);
+  const canMore=unlinked.length>0;
+  show('Pruebas de conexión',
+   '<p>Puedes probar cualquier PS5 disponible, incluso si ya tienes otras consolas vinculadas.</p>'+
+   renderTrialCardsHtml(liveData.trialRequests)+
+   (canMore?btn('Solicitar nueva prueba de conexión','p5OpenTrialForm(\'\',\'\')','cta'):''));
+ };
+
+ function renderPackagesHtml(targetConsoleId){
+  const pkgs=(liveData&&liveData.packages)||[
+   {hours:1,cents:200,unitCents:200,label:'1 hora',tag:''},
+   {hours:2,cents:400,unitCents:200,label:'2 horas',tag:'Estándar'},
+   {hours:3,cents:360,unitCents:120,label:'3 horas',tag:'Promo'},
+   {hours:5,cents:500,unitCents:100,label:'5 horas',tag:'Mejor valor'}
+  ];
+  return pkgs.map(p=>'<div class="p5-pkg"><span><strong>'+esc(p.label)+(p.tag?' <span class="p5-badge" style="margin-left:6px">'+esc(p.tag)+'</span>':'')+'</strong><small>'+fmtUsd(p.unitCents)+' / hora · Vigencia 30 días</small></span><span class="price">'+fmtUsd(p.cents)+'</span></div>').join('');
+ }
+
+ function applyLivePlayerData(live,meta){
+  liveData=live;
   window.__playerReadOnly=true;
+  window.__playerLive=true;
   window.__playerPendingRecon=live.accountingStatus==='PENDING_RECONCILIATION';
   window.__liveServerBaseMs=Number(live.generatedAtMs||Date.now());
   window.__liveClientBaseMs=Date.now();
+
   const cons=live.consoles||[];
+  const pub=live.catalogPublic||[];
   window.__liveConsoles=cons;
-  // Reconstruir lista de días respecto a la fecha real en Venezuela
   dayList.splice(0,dayList.length,...Array.from({length:bookingHorizon+1},(_,d)=>dayMeta(d)));
   hosts.splice(0,hosts.length,...cons.map(c=>c.alias||c.consoleId));
   country.splice(0,country.length,...cons.map(c=>c.pais||'Venezuela'));
   balances.splice(0,balances.length,...cons.map(c=>c.minutes===null?0:Number(c.minutes||0)));
+
+  // Construir catálogo unificado 100 % real (cero datos ficticios / cero attentionBase simulado)
   const titleSet=[];
+  const gameConsolesCount=new Map();
   const ensureTitle=name=>{
-   const clean=String(name||'Juego').trim();
+   const clean=String(name||'').trim();
+   if(!clean)return -1;
    let idx=titleSet.indexOf(clean);
    if(idx===-1){idx=titleSet.length;titleSet.push(clean);}
    return idx;
   };
+  pub.forEach(c=>{
+   const seenInConsole=new Set();
+   (c.games||[]).forEach(g=>{
+    const idx=ensureTitle(g);
+    if(idx>=0&&!seenInConsole.has(idx)){
+     seenInConsole.add(idx);
+     gameConsolesCount.set(idx,(gameConsolesCount.get(idx)||0)+1);
+    }
+   });
+  });
   cons.forEach(c=>(c.games||[]).forEach(ensureTitle));
-  (live.catalogPublic||[]).forEach(c=>(c.games||[]).forEach(ensureTitle));
-  if(!titleSet.length)titleSet.push('Catálogo pendiente');
   titles.splice(0,titles.length,...titleSet);
   aliases.splice(0,aliases.length,...titleSet.map(t=>t));
-  catalog.splice(0,catalog.length,...cons.map(c=>(c.games||[]).map(ensureTitle)));
+  shortTitles.splice(0,shortTitles.length,...titleSet.map(t=>t.length>16?t.slice(0,15)+'…':t));
+  catalog.splice(0,catalog.length,...cons.map(c=>(c.games||[]).map(ensureTitle).filter(i=>i>=0)));
+
   const now=liveNowMs();
   const todayParts=veDateParts(now);
   const todayZeroMs=Date.UTC(todayParts.year,todayParts.month-1,todayParts.day,4,0,0);
@@ -952,33 +1262,263 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const sp=veDateParts(s.start);
     const sZeroMs=Date.UTC(sp.year,sp.month-1,sp.day,4,0,0);
     const diffDays=Math.max(0,Math.round((sZeroMs-todayZeroMs)/86400000));
-    nextBookings.push({h:ci,g:ensureTitle(s.game),d:diffDays,t:sp.hour,m:dur,startMs:Number(s.start),endMs:Number(s.end)});
+    nextBookings.push({h:ci,g:Math.max(0,ensureTitle(s.game)),d:diffDays,t:sp.hour,m:dur,startMs:Number(s.start),endMs:Number(s.end)});
    });
   });
   nextBookings.sort((a,b)=>(a.startMs||0)-(b.startMs||0));
   bookings.splice(0,bookings.length,...nextBookings);
+
   paymentsList.splice(0,paymentsList.length,...(live.purchases||[]).map(p=>({
-   i:Math.max(0,cons.findIndex(c=>c.consoleId===p.consoleId)),
-   n:Math.round((p.purchasedMin||0)/60)
+   consoleId:p.consoleId,
+   alias:String(p.consoleId||'').replace('_',' '),
+   hours:Math.round((p.purchasedMin||0)/60),
+   cents:Number(p.grossPaidCents||0),
+   atMs:Number(p.purchasedAtMs||0)
   })));
+
   const allLots=[];
   cons.forEach(c=>(c.lots||[]).forEach(l=>allLots.push({cid:c.alias||c.consoleId,min:l.availableMin,exp:l.expiresAtMs})));
   allLots.sort((a,b)=>a.exp-b.exp);
   window.__liveExpiryText=window.__playerPendingRecon
    ? 'Pendiente de conciliación'
-   : (allLots.length ? time(allLots[0].min)+' vencen el '+fmtDateVE(allLots[0].exp)+' ('+allLots[0].cid+')' : 'Sin horas por vencer');
-  if(live.profile&&live.profile.displayName){
-   playerName=live.profile.displayName;
-   displayName();
+   : (!cons.length
+     ? 'Solicita una prueba de conexión para vincular tu PS5'
+     : (allLots.length ? time(allLots[0].min)+' vencen el '+fmtDateVE(allLots[0].exp)+' ('+allLots[0].cid+')' : 'Sin horas por vencer'));
+
+  // Perfil real (cero datos ficticios como Moonlight382 o código P5R5AHZMG)
+  playerName=(live.profile&&live.profile.displayName)||'Jugador';
+  const subInfo=document.querySelector('#nameView small');
+  if(subInfo){
+   subInfo.textContent=(live.profile&&live.profile.registered)
+    ? ('Perfil registrado'+(live.roles&&live.roles.hasDualRole?' · Doble rol Jugador + Host':''))
+    : 'Completa tu perfil tocando aquí';
   }
+  const invCode=el('inviteCode'),invLink=el('inviteLink');
+  if(invCode)invCode.textContent='Disponible tras activar programa de referidos';
+  if(invLink)invLink.textContent='t.me/PlayRemote_bot';
+  const trendEl=document.querySelector('.trend');
+  if(trendEl)trendEl.textContent=titleSet.length?'Juegos instalados en PS5 activas ahora':'Catálogo real pendiente de consolas activas';
+  displayName();
+
+  // Guardar nombre de perfil en copia de pruebas (Etapa B)
+  el('editUser').onsubmit=async function(e){
+   e.preventDefault();
+   const name=el('nick').value.trim();
+   if(name.length<2){el('nick').setCustomValidity('Escribe al menos 2 caracteres');el('nick').reportValidity();return;}
+   const res=await window.Play5MiniApp.sendAction('jugador_guardar_perfil',{displayName:name});
+   if(!res||!res.ok){
+    displayName();
+    return notifyPlayer((res&&res.message)||'No pudimos guardar tu perfil.');
+   }
+   playerName=name;
+   displayName();
+   notifyPlayer('Perfil guardado en copia de pruebas');
+  };
+
+  // Sobrescribir vistas operativas para eliminar 100 % de datos ficticios
+  window.renderTopGames=function(){
+   if(!titles.length){
+    el('games').innerHTML='<p style="grid-column:1/-1;color:#9cd2f7;font-size:13px">Sin consolas activas publicadas aún.</p>';
+    return;
+   }
+   const ranked=titles.map((name,g)=>({g,count:gameConsolesCount.get(g)||0}))
+    .sort((a,b)=>b.count-a.count||a.g-b.g).slice(0,3);
+   el('games').innerHTML=ranked.map(({g,count},pos)=>btn(
+    '<span class="rank">#'+(pos+1)+'</span>'+esc(shortTitles[g]||titles[g])+'<small>'+count+(count===1?' PS5 activa':' PS5 activas')+'</small>',
+    'game('+g+')','tile'
+   )).join('');
+  };
+
+  window.filterGames=function(){
+   const k=fold(query);
+   if(!titles.length){
+    el('matches').innerHTML='<p>No hay juegos publicados en consolas activas todavía.</p>';
+    return;
+   }
+   el('matches').innerHTML=titles.map((name,g)=>{
+    if(k&&!fold(name).includes(k))return '';
+    const count=gameConsolesCount.get(g)||0;
+    return btn('<span>'+esc(name)+'</span><small class="'+(count?'ready':'notify')+'">'+count+(count===1?' PS5':' PS5s')+'</small>','game('+g+')','item gameRow');
+   }).join('')||'<p>Sin resultados. Prueba con otro título.</p>'+btn('Limpiar búsqueda','library()');
+  };
+
+  window.game=function(g){
+   const gName=titles[g]||'Juego';
+   const matchingPub=pub.filter(c=>(c.games||[]).includes(gName));
+   const back=btn('‹ Vitrina de juegos','library(true)','link back');
+   if(!matchingPub.length){
+    return show(gName,back+'<p>Ninguna PS5 activa ofrece este juego en este momento.</p>');
+   }
+   const rows=matchingPub.map(c=>{
+    const linkedIdx=cons.findIndex(x=>x.consoleId===c.consoleId);
+    const label='<span class="place"><strong>PS5 · '+esc(c.alias||c.consoleId)+'</strong><small>'+esc(c.pais||'Venezuela')+(c.isp?' · '+esc(c.isp):'')+' · '+esc(c.estado||'Disponible')+'</small></span><span class="pick">'+(c.linked?'Ver horarios':'Probar PS5')+'</span>';
+    return btn(label,c.linked?'machine('+linkedIdx+')':'p5OpenPublicConsole(\''+esc(c.consoleId)+'\',0)','item choice');
+   }).join('');
+   show(gName,back+'<h3 class="ready">PS5 activas con '+esc(gName)+'</h3>'+rows+'<small>Horarios reales en hora de Venezuela.</small>');
+  };
+
+  window.consoleRows=function(){
+   const linkedHtml=cons.map((c,i)=>{
+    const stTxt=c.estado||'Disponible';
+    const online=String(stTxt).toLowerCase().includes('disp');
+    const balTxt=window.__playerPendingRecon?'Pendiente':time(balances[i]||0);
+    return btn('<div class="deviceWrap"><div class="device">'+ps+'</div></div><span><strong>PS5 · '+esc(c.alias||c.consoleId)+'</strong><small class="'+(online?'online':'offline')+'">'+esc(stTxt)+' · Vinculada</small></span><span><strong class="hi">'+balTxt+'</strong><small>'+(c.games||[]).length+' juegos</small></span>','machine('+i+')','console panel');
+   }).join('');
+   const unlinked=pub.filter(c=>!c.linked);
+   const unlinkedHtml=unlinked.map((c,idx)=>{
+    const stTxt=c.estado||'Disponible';
+    const online=String(stTxt).toLowerCase().includes('disp');
+    const openTr=(live.trialRequests||[]).find(t=>t.consoleId===c.consoleId&&['PENDING','ASSIGNED','IN_PROGRESS'].includes(t.status));
+    const rightTxt=openTr?'Prueba activa':'Probar $0,50';
+    return btn('<div class="deviceWrap"><div class="device">'+ps+'</div></div><span><strong>PS5 · '+esc(c.alias||c.consoleId)+'</strong><small class="'+(online?'online':'offline')+'">'+esc(stTxt)+' · '+esc(c.pais||'Venezuela')+'</small></span><span><strong class="hi" style="font-size:13px">'+rightTxt+'</strong><small>'+(c.games||[]).length+' juegos</small></span>','p5OpenPublicConsole(\''+esc(c.consoleId)+'\',0)','console panel');
+   }).join('');
+   const ctaBtn=unlinked.length
+    ? '<button id="p5-trial-cta" class="cta" style="width:100%;margin-top:8px" onclick="p5OpenTrialForm(\'\',\'\')">'+(cons.length?'Solicitar prueba en otra PS5 ($0,50)':'Solicitar primera prueba de conexión ($0,50)')+'</button>'
+    : '';
+   if(!linkedHtml&&!unlinkedHtml){
+    return '<div class="p5-trial-card"><strong>No hay PS5 publicadas todavía</strong><small>En cuanto un Host publique su consola aparecerá aquí automáticamente.</small></div>';
+   }
+   return linkedHtml + (unlinkedHtml ? '<div class="p5-subhead"><span>'+(cons.length?'Otras PS5 disponibles para probar':'PS5 disponibles para probar')+'</span><button class="link" onclick="p5OpenTrialsStatus()">Mis pruebas ('+(live.trialRequests||[]).length+')</button></div>'+unlinkedHtml : '') + ctaBtn;
+  };
+
+  window.myConsoles=function(){
+   show(cons.length?'Mis consolas y vitrina':'PS5 disponibles',consoleRows());
+  };
+
+  window.reserve=function(){
+   if(!cons.length){
+    return show('Reservar partida','<p>Para reservar turnos necesitas vincular primero una PS5 mediante una prueba de conexión.</p>'+btn('Explorar PS5 y pedir prueba','p5OpenTrialForm(\'\',\'\')','cta'));
+   }
+   show('Reservar partida',cons.map((c,i)=>btn('PS5 · '+esc(c.alias||c.consoleId)+'<small>'+(window.__playerPendingRecon?'Pendiente':time(balances[i]||0))+'</small>','machine('+i+')')).join(''));
+  };
+
+  window.charge=function(i){
+   const pkgList=renderPackagesHtml(i!==undefined&&cons[i]?cons[i].consoleId:'');
+   if(!cons.length){
+    return show('Paquetes de recarga',
+     '<p>Conoce nuestros paquetes oficiales desde el inicio. Las recargas se habilitan en cada PS5 al aprobar tu prueba de conexión.</p>'+
+     pkgList+
+     btn('Solicitar prueba de conexión ($0,50)','p5OpenTrialForm(\'\',\'\')','cta'));
+   }
+   const chosen=i!==undefined&&cons[i]?cons[i]:null;
+   show(chosen?'Recargar · PS5 '+esc(chosen.alias||chosen.consoleId):'Paquetes de recarga',
+    '<p>'+(chosen?'Paquetes oficiales para tu PS5 vinculada.':'Elige tu paquete oficial (las recargas reales se habilitan tras finalizar el piloto).')+'</p>'+
+    pkgList+
+    '<p><small>Piloto privado: no se procesan cobros reales desde la Mini App.</small></p>');
+  };
+
+  window.hours=function(){
+   if(window.__playerPendingRecon){
+    return show('Tus horas','<div style="text-align:center;padding:18px;background:linear-gradient(135deg,#074673,#021930);border:1px solid #d5a83c;border-radius:16px;margin:10px 0 16px"><small>Estado contable</small><strong style="display:block;font-size:20px;margin:6px 0;color:#ffd87a">Pendiente de conciliación</strong><small>Tus saldos históricos están en revisión antes de migrarse al libro v2.4. No mostramos 0 h para evitar errores.</small></div>');
+   }
+   if(!cons.length){
+    return show('Tus horas','<div style="text-align:center;padding:18px;background:linear-gradient(135deg,#074673,#021930);border:1px solid #177498;border-radius:16px;margin:10px 0 16px"><small>Estado de cuenta</small><strong style="display:block;color:#5dfaff;font-size:22px;margin:6px 0">Sin PS5 vinculada</strong><small>Solicita una prueba de conexión ($0,50) en cualquier PS5 disponible para habilitar tus recargas y reservas.</small></div>'+btn('Ver paquetes de recarga','charge()','item')+btn('Solicitar prueba de conexión','p5OpenTrialForm(\'\',\'\')','cta'));
+   }
+   const totalMin=balances.reduce((s,v)=>s+Number(v||0),0);
+   show('Tus horas','<div style="text-align:center;padding:18px;background:linear-gradient(135deg,#074673,#021930);border:1px solid #177498;border-radius:16px;margin:10px 0 16px"><small>Tiempo disponible</small><strong style="display:block;color:#5dfaff;font-size:32px;margin-top:4px">'+time(totalMin)+'</strong><small style="color:#ffca87">'+esc(window.__liveExpiryText)+'</small></div>'+cons.map((c,i)=>btn('PS5 · '+esc(c.alias||c.consoleId)+'<span class="hi">'+time(balances[i]||0)+'</span>','machine('+i+')')).join('')+btn('Ver paquetes de recarga','charge()','cta'));
+  };
+
+  window.payments=function(){
+   const rows=paymentsList.length
+    ? paymentsList.map(x=>'<div class="item">PS5 · '+esc(x.alias||x.consoleId)+'<small>'+x.hours+' h · '+fmtUsd(x.cents)+' · '+esc(fmtDateVE(x.atMs))+'</small></div>').join('')
+    : '<p>Aún no tienes recargas registradas en el libro v2.4.</p>';
+   show('Historial de recargas',rows+btn('Ver paquetes de recarga','charge()','cta'));
+  };
+
+  window.conditions=function(){
+   // T&C preparados sin inventar texto ni registrar aceptaciones hasta aprobación de Dirección
+   const msg=(live.terms&&live.terms.message)||'Los Términos y Condiciones oficiales se integrarán en cuanto Dirección apruebe la versión definitiva.';
+   show('Términos y condiciones','<p><span class="p5-badge warn">Versión oficial pendiente</span></p><p>'+esc(msg)+'</p><p><small>No se solicita ni registra ninguna aceptación legal hasta publicar el texto oficial aprobado.</small></p>');
+  };
+
+  window.alerts=function(){
+   const openTrials=(live.trialRequests||[]).filter(t=>['PENDING','ASSIGNED','IN_PROGRESS'].includes(t.status));
+   const parts=[];
+   if(openTrials.length)parts.push('<p>Tienes '+openTrials.length+' solicitud(es) de prueba de conexión en seguimiento.</p>');
+   if(cons.length)parts.push('<p>'+esc(window.__liveExpiryText)+'</p>');
+   if(!parts.length)parts.push('<p>Sin avisos pendientes. Explora las PS5 disponibles o inicia la guía de Axis.</p>');
+   show('Avisos de Axis',parts.join('')+btn('Ver pruebas de conexión','p5OpenTrialsStatus()','item')+btn('Retomar tutorial de Axis','p5StartPlayerTour()','cta'));
+  };
+
+  window.guide=function(){
+   show('Hola, soy Axis',
+    '<p>Te ayudo a explorar juegos, revisar horarios reales de cada PS5 y solicitar tu prueba de conexión.</p>'+
+    btn('Iniciar / retomar tutorial guiado','p5StartPlayerTour()','cta')+
+    btn('Ver mis pruebas de conexión','p5OpenTrialsStatus()','item')+
+    btn('Ver paquetes de recarga','charge()','item')+
+    btn('Hablar con soporte','support()','item'));
+  };
+
   const supUser=(live.profile&&live.profile.supportUsername)||'PlayRemote_bot';
   window.support=function(){
    show('Soporte oficial','<p>Te atiende directamente tu canal de soporte asignado en Telegram.</p><a class="cta" style="display:block;text-align:center;text-decoration:none" href="https://t.me/'+encodeURIComponent(supUser)+'" target="_blank" rel="noopener noreferrer">Abrir soporte en Telegram</a>');
   };
+
+  window.agenda=function(){
+   const bHtml=bookings.length
+    ? bookings.map((b,i)=>'<p>'+esc(titles[b.g]||'Juego')+' · '+esc(hosts[b.h]||'PS5')+'<br>'+slot(b)+'</p>').join('')
+    : '<p>No tienes reservas confirmadas todavía.</p>';
+   show('Mis reservas',bHtml+renderTrialCardsHtml(live.trialRequests)+(cons.length?btn('Nueva reserva','reserve()','cta'):btn('Solicitar prueba de conexión','p5OpenTrialForm(\'\',\'\')','cta')));
+  };
+
+  window.render=function(){
+   window.renderTopGames();
+   const pendingRecon=Boolean(window.__playerPendingRecon);
+   const total=pendingRecon?0:balances.reduce((s,v)=>s+Number(v||0),0);
+   capacity=Math.max(capacity,total||1);
+   const noConsole=!cons.length&&!pendingRecon;
+   el('amount').classList.toggle('long',pendingRecon||noConsole||total>=600);
+   el('amount').textContent=pendingRecon?'Pendiente':(noConsole?'Sin PS5':(total?time(total):'0 h'));
+   el('amount').closest('button').setAttribute('aria-label',pendingRecon?'Saldo pendiente de conciliación':(noConsole?'Sin consola vinculada todavía':'Tiempo disponible '+el('amount').textContent));
+   el('fill').style.opacity=(!pendingRecon&&!noConsole&&total)?1:0;
+   el('fill').style.strokeDasharray=(pendingRecon||noConsole?0:(100*total/capacity))+' 100';
+   expiryText=window.__liveExpiryText;
+
+   const b=bookings[0];
+   const openTrial=(live.trialRequests||[]).find(t=>['PENDING','ASSIGNED','IN_PROGRESS'].includes(t.status));
+   if(b){
+    el('next').innerHTML=btn('<div class="info"><span class="tag">● CONFIRMADA</span><strong>'+esc(titles[b.g]||'Juego')+'</strong><small>'+slot(b)+'</small><small>PS5 · '+esc(hosts[b.h]||'PS5')+'</small></div><div class="clock" id="clock"></div>','agenda()','reservation panel');
+   }else if(openTrial){
+    el('next').innerHTML=btn('<div class="info"><span class="tag">● '+esc(trialStatusLabel(openTrial.status).toUpperCase())+'</span><strong>Prueba · PS5 '+esc(openTrial.alias||openTrial.consoleId)+'</strong><small>'+esc(openTrial.game)+' · ISP '+esc(openTrial.isp)+'</small><small>Toca para ver seguimiento</small></div>','p5OpenTrialsStatus()','reservation panel');
+   }else if(!cons.length){
+    el('next').innerHTML=btn('<div class="info"><span class="tag">● PRIMER PASO</span><strong>Prueba tu conexión ($0,50)</strong><small>Elige una PS5 disponible y revisa sus horarios reales</small></div>','p5OpenTrialForm(\'\',\'\')','reservation panel');
+   }else{
+    el('next').innerHTML=btn('Elige tu próxima partida','reserve()');
+   }
+   tick();
+   el('machines').innerHTML=window.consoleRows();
+  };
+
+  // Añadir acceso a retomar tutorial en Perfil una sola vez
+  if(!el('p5-replay-player-tour')){
+   const optsSec=document.querySelector('#account .options');
+   if(optsSec){
+    const rb=document.createElement('button');
+    rb.id='p5-replay-player-tour';
+    rb.type='button';
+    rb.innerHTML=icon('M12 2a10 10 0 1 0 10 10M12 6v6l4 2')+'Tutorial guiado de Axis';
+    rb.onclick=()=>window.p5StartPlayerTour();
+    optsSec.appendChild(rb);
+   }
+  }
+
   const foot=document.querySelector('.foot');
-  if(foot)foot.textContent=window.__playerPendingRecon?'Modo lectura · Saldos pendientes de conciliación':'Conectado en modo lectura · Datos reales v2.4';
-  render();
+  if(foot){
+   foot.textContent=window.__playerPendingRecon
+    ? 'Piloto privado · Saldos pendientes de conciliación'
+    : (!cons.length ? 'Piloto privado · Acceso progresivo · Sin cobros reales' : 'Piloto privado · Datos reales verificados v2.4');
+  }
+  window.render();
+
+  // Lanzar guía interactiva de Axis SOLO tras autenticar, si aún no tiene PS5 ni prueba y no la omitió
+  const afterAction=meta&&meta.afterAction;
+  let tourDone=false;
+  try{tourDone=Boolean(localStorage.getItem(TOUR_KEY));}catch(_){}
+  if(!afterAction&&!tourDone&&!cons.length&&!(live.trialRequests||[]).length){
+   setTimeout(()=>{if(!modal.open&&el('p5-axis-tour').hidden)renderPlayerTourStep(0);},220);
+  }
  }
+
  if(window.Play5MiniApp){
   window.Play5MiniApp.initReadOnly({role:'jugador',onData:applyLivePlayerData});
  }
